@@ -1,0 +1,7 @@
+# The website needs only the page, its data and the in-browser compiler
+*.py
+runtime.cpp
+*.command
+AGENTS.md
+progress*
+__pycache__

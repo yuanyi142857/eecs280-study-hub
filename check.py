@@ -3,15 +3,18 @@
 
 - every reference solution is accepted, and no starter is
 - every "predict the result" program does what its answer says
+- every question has an explanation, and every wrong option has a reason
 """
 import json
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import cpp
 
-CONTENT = json.loads((Path(__file__).resolve().parent / "content.json").read_text("utf-8"))
+HERE = Path(__file__).resolve().parent
+CONTENT = json.loads((HERE / "content.json").read_text("utf-8"))
 
 
 def jobs():
@@ -31,7 +34,29 @@ def jobs():
             yield "drill " + d["id"], d["code"], None, lambda v: not v["ok"]
 
 
+def explained():
+    """Names of questions whose entry in explanations.json is missing or doesn't fit."""
+    have = json.loads((HERE / "explanations.json").read_text("utf-8"))
+    want = {p["id"]: None for p in CONTENT["PROBS"]}
+    for d in CONTENT["DRILLS"]:
+        want[d["id"]] = {str(i) for i, c in enumerate(d["choices"]) if c != d.get("display_ans", d["ans"])}
+    for lec in CONTENT["LECTURES"]:
+        for i, it in enumerate(lec["items"]):
+            right = it["ans"] if isinstance(it.get("ans"), list) else [it.get("ans")]
+            want["%d.%d" % (lec["n"], i)] = {str(j) for j in range(len(it["opts"])) if j not in right} if "opts" in it else None
+    bad = sorted(set(have) ^ set(want))
+    for key in set(have) & set(want):
+        e, wrong = have[key], want[key]
+        text = " ".join([e["hint"], e["explain"], e["concept"], *e.get("wrong", {}).values(), *e.get("traps", [])])
+        fits = set(e.get("wrong", {})) == wrong if wrong is not None else bool(e.get("traps"))
+        if not fits or re.sub(r"</?code>", "", text).count("<") or text.count("<code>") != text.count("</code>"):
+            bad.append(key)
+    print("%d explanations, %d wrong %s" % (len(have), len(bad), bad or ""))
+    return bad
+
+
 def main():
+    bad = explained()
     compiler = cpp.Compiler()
     status = compiler.status()
     if not status["ok"]:
@@ -45,7 +70,7 @@ def main():
     for name, v in failed:
         print("FAILED %s: %s %s%s %s" % (name, v["verdict"], v["why"], v["mem"], v["diag"][:600] or v["out"][:300]))
     print("%d checks, %d failed" % (len(todo), len(failed)))
-    sys.exit(bool(failed))
+    sys.exit(bool(failed or bad))
 
 
 if __name__ == "__main__":

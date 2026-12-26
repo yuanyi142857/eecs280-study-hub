@@ -154,19 +154,16 @@ ol.pick{counter-reset:ln}ol.pick li{counter-increment:ln}ol.pick .ln::before{con
 .askq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .askq button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 11px;min-height:32px;font-size:13px;cursor:pointer}
 .askq button:hover{border-color:var(--co2)}
-.askf{display:flex;gap:8px;align-items:flex-end}
-.askf textarea{flex:1;min-height:42px;max-height:180px;resize:vertical;font:15px/1.4 system-ui,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-.askf button{min-height:42px;padding:0 14px;border-radius:8px;border:0;background:var(--co);color:#fff;font-weight:600;cursor:pointer}
-.askf button:disabled{opacity:.5;cursor:default}
-.askfoot{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px;color:var(--mut)}
-.askfoot button{border:0;background:none;color:var(--co2);text-decoration:underline;font-size:12px;padding:0;min-height:0;cursor:pointer}
+.askq button[aria-pressed=true]{border-color:var(--co2);color:var(--co2);font-weight:600}
+.aska{font-size:16px;line-height:1.55;max-width:70ch}.aska p{margin:0 0 8px}.aska ul{margin:0 0 8px;padding-left:20px}.aska li{margin-bottom:8px}
+.askfoot{font-size:12px;color:var(--mut)}
 .qlist.testmode:not(.graded) .askw{display:none}
 </style>
 </head>
 <body>
 <header class="masthead"><a class="brand" href="#home">EECS 280 <span>· study hub</span></a><nav class="nav"><a href="#home">Start</a><a href="#lectures">Lectures</a><a href="#practice">Practice</a><a href="#playground">Playground</a><a href="#sims">Simulators</a><a href="#roadmap">Roadmap</a><a href="#projects">Projects</a><a href="#beneath">Beneath</a><a href="#review">Review<span class="nbadge" id="flagn"></span></a></nav><span class="syncst" id="syncst">Loading…</span></header>
 <main id="main"><section class="band"><h1>EECS 280, from the machine up</h1><p class="lede">Loading the study hub…</p></section></main>
-<footer>Built from your uploaded EECS 280 notes (Kamil, Release 0.3) and lecture slides. Progress, drafts, flags and paused sessions are saved in progress.json on this computer.</footer>
+<footer>Built from your uploaded EECS 280 notes (Kamil, Release 0.3) and lecture slides. Progress, drafts, flags and paused sessions are saved <span class="where">in progress.json on this computer</span>.</footer>
 <script src="app.js"></script>
 </body>
 </html>

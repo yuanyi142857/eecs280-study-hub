@@ -21,8 +21,10 @@ python3 eecs280_study_hub.py --no-open --port 18990   # 测试时用
 | `cpp.py` | 编译、运行、把崩溃报告翻译成人话、给出判定 |
 | `runtime.cpp` | 链接进每个程序：查内存泄漏、`new`/`delete[]` 混用、内存上限 |
 | `app.js`、`index.html` | 页面。模拟器、路线图和项目指南的内容也在 `app.js` 里 |
+| `explanations.json` | 209 题的提示、讲解、错因和考点。AI 提前写好 |
+| `online.js`、`cppworker.js`、`cpprunner.js`、`online-runtime.cpp`、`vercel.json`、`.vercelignore` | 只给网站版用 |
 | `content.json` | 题目：`PROBS`、`DRILLS`、`CONSTJ`、`LECTURES` |
-| `check.py` | 核对所有标准答案 |
+| `check.py` | 核对所有标准答案和讲解 |
 | `progress.json` | 用户的代码、答案和进度。首次保存时生成，不进 git |
 
 ## 一次 Run 的流程
@@ -37,7 +39,22 @@ python3 eecs280_study_hub.py --no-open --port 18990   # 测试时用
 - 编程题：`starter`、`sol`、`test`。`test` 自带 `main`，用 `assert(...)` 写检查。
 - 讲义题的 `t`：`mc` 单选（`ans` 是下标）、`multi` 多选（下标数组）、`fill` 填空（`blanks[].a` 是可接受的答案，`mode` 决定比较方式）、`lines` 找错行（行号从 1 开始）、`code` 编程。
 - `DRILLS` 的 `kind`：`output`、`compile`（应编译失败）、`ub`（应报未定义行为）。
+- `explanations.json` 的键是编程题和预测题的 `id`，或者讲义题的"讲义号.下标"，例如 `4.0`。字段：`hint`、`explain`、`concept`；选择题有 `wrong`（每个错误选项的原因，按下标），其他题有 `traps`（常见错误）。内容当作 HTML 插入，只用 `<code>` 标签。改了选项的顺序，就要一起改 `wrong`。
 - 存档的键：`p.` 编程题状态、`code.` 代码、`d.` 预测题、`c.` 概念、`s.` 项目步骤、`f.` 标记、`lec.` 成绩、`lm.` 错题、`sess.` 暂停的练习。讲义题按"讲义号-下标"记录，所以**不要改变已有题目的顺序**，新题加在末尾。
+
+## 网站版（Vercel）
+同一份代码也能当静态网站发布。页面请求 `api/state`，得到 404 就进入网站版，由 `online.js` 代替 `cpp.py` 的工作：
+- 在 Vercel 里导入这个仓库，直接 Deploy。不用选框架，不用填构建命令，也没有环境变量或密钥。
+- `vercel.json` 关掉了构建，并发送页面的安全规则（CSP）。`.vercelignore` 让本机专用的文件不上传。
+- 进度只存在那个浏览器的 `localStorage` 里，不和本机版互通。
+- C++ 在浏览器里编译：`cppworker.js` 从 jsDelivr 加载 `@yowasp/clang`（第一次运行时下载约 100 MB），`cpprunner.js` 运行程序，限时 6 秒。
+- 148 项检查里有 146 项结果一致。`exceptions` 题和 `d21` 用到 `throw`，网站版的编译器不支持，页面会说明。
+- 网站版没有 AddressSanitizer：崩溃时多半给不出行号，有些悬空指针查不出来。
+- `judge` 在 `cpp.py` 和 `online.js` 里各有一份，返回的字段相同。改一处时要看另一处。
+- 已用一个按 `vercel.json` 发送响应头的静态服务器测过，还没有在真正的 Vercel 上验证。
+
+## 讲解面板
+每道题下面的 "Explain this question" 只显示 `explanations.json` 里提前写好的内容，不调用 AI。限时测试交卷前，这个按钮是隐藏的，免得泄露答案（`index.html` 里的 `.qlist.testmode` 规则）。
 
 ## 不要破坏的设计
 - **只用标准库**，并兼容 Python 3.9（Mac 自带的版本）。
@@ -52,7 +69,7 @@ python3 eecs280_study_hub.py --no-open --port 18990   # 测试时用
 ```bash
 python3 check.py
 ```
-约 20 秒，应输出 `148 checks, 0 failed`。改过 `.py` 文件，再用 `/usr/bin/python3` 跑一遍。改过 `app.js`，先查语法，再在浏览器里点一遍：
+约 20 秒，应输出 `209 explanations, 0 wrong` 和 `148 checks, 0 failed`。改过 `.py` 文件，再用 `/usr/bin/python3` 跑一遍。改过 `app.js`，先查语法，再在浏览器里点一遍：
 
 ```bash
 node --check app.js
@@ -64,7 +81,7 @@ node --check app.js
 
 ## 已知限制
 - 只在 macOS（Apple 芯片）上测过。
-- 网页版的"问 Claude"在本地用不了，改成了把题目、用户的答案和提问一起复制，再粘贴到任意 AI 聊天里。
+- 讲解由 AI 写成，没有经过老师核对，可能出错。
 - 进度不跨设备同步。要换电脑，把 `progress.json` 一起拷过去。
 - 用户的程序以用户自己的权限运行，没有沙盒。
 

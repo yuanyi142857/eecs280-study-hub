@@ -1,16 +1,24 @@
 (async () => {
-/* The questions, and what you've done so far */
-let PROBS, DRILLS, CONSTJ, LECTURES, SAVED;
+/* The questions, the explanations written in advance, and what you've done so far.
+   On your Mac, eecs280_study_hub.py answers api/. On a plain website (Vercel) nothing does: SAVED stays null,
+   online.js compiles C++ in the browser, and progress is kept in this browser only. */
+let PROBS, DRILLS, CONSTJ, LECTURES, WHY, SAVED = null, WEB = null;
 try {
-  [{ PROBS, DRILLS, CONSTJ, LECTURES }, SAVED] = await Promise.all(['api/content', 'api/state'].map(u => fetch(u).then(r => r.json())));
+  const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ': HTTP ' + r.status); return r.json(); };
+  [{ PROBS, DRILLS, CONSTJ, LECTURES }, WHY] = await Promise.all([get('content.json'), get('explanations.json')]);
+  const r = await fetch('api/state');
+  if (r.ok) SAVED = await r.json(); else if (r.status !== 404) throw new Error('api/state: HTTP ' + r.status);
+  if (!SAVED) WEB = await import('./online.js');
 } catch (e) {
-  document.querySelector('#main .lede').textContent = 'The study hub isn\u2019t running. Start it again, then reload this page.';
+  document.querySelector('#main .lede').textContent = 'The questions didn\u2019t load. If you run the study hub on your Mac, start it again. Then reload this page.';
   return;
 }
+const ONLINE = !SAVED;
+document.querySelectorAll('.where').forEach(el => { el.textContent = ONLINE ? 'in this browser, on this device only' : 'in progress.json on this computer'; });
 
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})
 
-/* ---------- Progress: kept in this browser and in progress.json on this computer ---------- */
+/* ---------- Progress: kept in this browser and, on your Mac, in progress.json too ---------- */
 const HEADERS = { 'Content-Type': 'application/json', 'X-EECS280-Hub': '1' };
 const SYNC = (function(){
   const P = 'e280.', TK = 'e280.__t';
@@ -18,18 +26,23 @@ const SYNC = (function(){
   let times = {}, timer = null, sending = false, state = '';
   try { times = JSON.parse(localStorage.getItem(TK)) || {}; } catch (e) {}
   const lget = k => { try { return localStorage.getItem(P + k); } catch (e) { return null; } };
-  const lset = (k, v) => { try { v == null ? localStorage.removeItem(P + k) : localStorage.setItem(P + k, v); } catch (e) {} };
+  const lset = (k, v) => { try { v == null ? localStorage.removeItem(P + k) : localStorage.setItem(P + k, v); return true; } catch (e) { return false; } };
   const saveT = () => { try { localStorage.setItem(TK, JSON.stringify(times)); } catch (e) {} };
-  const LABEL = { saved: '✓ Saved', saving: 'Saving…', offline: 'Study hub stopped · kept in this browser' };
+  const LABEL = { saved: '✓ Saved', saving: 'Saving…', offline: ONLINE ? 'Not saved' : 'Study hub stopped · kept in this browser' };
   function show(s){
     state = s; const el = document.getElementById('syncst');
     el.textContent = LABEL[s]; el.classList.toggle('err', s === 'offline');
-    el.title = s === 'offline' ? 'Start the study hub again. Your changes will be saved then.' : 'Saved in progress.json on this computer.';
+    el.title = ONLINE ? (s === 'offline' ? 'This browser isn\u2019t letting the page save. Your work will be lost when you close it.' : 'Saved in this browser, on this device only.')
+      : s === 'offline' ? 'Start the study hub again. Your changes will be saved then.' : 'Saved in progress.json on this computer.';
   }
   function get(k){ return mem.has(k) ? mem.get(k) : lget(k); }
   function set(k, v){
     v = v == null ? null : String(v);
     if (get(k) === v) return;
+    if (ONLINE) {  // localStorage is the only copy, and other tabs share it
+      if (lset(k, v)) mem.delete(k); else mem.set(k, v);
+      return show(mem.size ? 'offline' : 'saved');
+    }
     mem.set(k, v); lset(k, v); times[k] = Date.now(); saveT();
     dirty.add(k); if (state !== 'offline') show('saving'); later(800);
   }
@@ -56,7 +69,10 @@ const SYNC = (function(){
     if (dirty.size) { show('saving'); later(0); } else show('saved');
     return changed;
   }
+  let elsewhere = false;  // another tab changed something
+  if (ONLINE) addEventListener('storage', () => { elsewhere = true; });
   async function pull(){
+    if (ONLINE) { if (elsewhere) { elsewhere = false; subs.forEach(f => f()); } return; }
     try { if (merge(await (await fetch('api/state')).json())) subs.forEach(f => f()); } catch (e) { show('offline'); later(4000); }
   }
   function keys(prefix){
@@ -66,9 +82,9 @@ const SYNC = (function(){
   }
   addEventListener('pagehide', () => send(true));
   document.addEventListener('visibilitychange', () => { document.visibilityState === 'hidden' ? send(true) : pull(); });
-  return { get, set, keys, merge, onRemote: f => subs.push(f) };
+  return { get, set, keys, merge, show, onRemote: f => subs.push(f) };
 })();
-SYNC.merge(SAVED);
+ONLINE ? SYNC.show('saved') : SYNC.merge(SAVED);
 
 /* ---------- Flags ---------- */
 var FLAG = {
@@ -87,51 +103,41 @@ document.addEventListener('click', e => {
 }, true);
 FLAG.badge();
 
-/* ---------- Copy a question, with everything about it, to paste into an AI chat ---------- */
-const ASK = (function(){
-  const RULES = 'You are a patient tutor for EECS 280 (Programming and Data Structures in C++17) at the University of Michigan. ' +
-    'A student is working on one practice question from their study hub and is asking you about it. Everything about the question is below. ' +
-    'Rules: answer what they asked, concisely (usually under 200 words unless they ask for depth). Use Markdown sparingly: short paragraphs, bullet lists, and ```cpp code blocks. ' +
-    'If the context says the answer has NOT been revealed yet, do not give away the final answer or full solution unless the student explicitly asks for it; nudge them with hints and questions instead. ' +
-    'If it has been revealed, explain freely. Tie explanations to what actually happens in memory or at compile time when that helps (stack vs heap, object lifetime, copies, pointers). ' +
-    'If their code or answer is wrong, point to the specific line or choice and why. The answer key below was verified by compiling, so trust it over your own guess.';
-
-  function mount(host, id, ctxFn, chips){
-    if (!host) return;
-    const w = document.createElement('div'); w.className = 'askw';
-    w.innerHTML = '<button type="button" class="askbtn" aria-expanded="false">\u2726 Ask an AI about this question</button>' +
-      '<div class="askp" hidden><div class="askq"></div>' +
-      '<form class="askf"><textarea rows="1" placeholder="Or type your own question\u2026" aria-label="Your question"></textarea><button type="submit">Copy</button></form>' +
-      '<div class="askfoot"><span aria-live="polite">Copies the question, your answer or code, and tutor instructions. Paste it into Claude, Kimi or any AI chat.</span></div></div>';
-    host.appendChild(w);
-    const btn = w.querySelector('.askbtn'), panel = w.querySelector('.askp'), ta = w.querySelector('textarea'), foot = w.querySelector('.askfoot span');
-    (chips || ['Explain the answer', 'Give me a hint', 'Why is my answer wrong?', 'What concept is this testing?']).forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => copy(t); w.querySelector('.askq').appendChild(b); });
-    btn.onclick = () => { panel.hidden = !panel.hidden; btn.setAttribute('aria-expanded', !panel.hidden); if (!panel.hidden) ta.focus(); };
-    ta.onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); w.querySelector('.askf').requestSubmit(); } };
-    w.querySelector('.askf').onsubmit = ev => { ev.preventDefault(); if (ta.value.trim()) copy(ta.value.trim()); };
-    async function copy(q){
-      const text = RULES + '\n\n=== THE QUESTION (current state) ===\n' + ctxFn().slice(0, 60000) + '\n=== END ===\n\nThe student asks: ' + q;
-      w.querySelector('.askall')?.remove();
-      try { await navigator.clipboard.writeText(text); foot.textContent = '\u2713 Copied \u201c' + q + '\u201d with the whole question. Paste it into your AI chat.'; }
-      catch (e) {
-        foot.textContent = 'The browser didn\u2019t allow copying. The text is selected below: press \u2318C.';
-        const all = document.createElement('textarea'); all.className = 'ws-in askall'; all.readOnly = true; all.rows = 5; all.value = text; all.setAttribute('aria-label', 'Text to copy');
-        panel.appendChild(all); all.select();
-      }
+/* ---------- Explanations, written in advance: explanations.json ----------
+   {hint, explain, concept, wrong: {option index: why it's wrong}, traps: [common mistakes]}, already HTML-safe. */
+const EXPLAIN = (function(){
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const list = rows => '<ul>' + rows.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+  /* now() tells what the student has done: {opts, ans, picked} for a choice, {run} for code. */
+  function whyWrong(w, now){
+    if (w.wrong) {
+      const { opts, ans, picked } = now, row = j => '<b>' + esc(opts[j]) + '</b><br>' + w.wrong[j];
+      const bad = picked.filter(j => !ans.includes(j)), missed = picked.length ? ans.filter(j => !picked.includes(j)) : [];
+      if (bad.length) return list(bad.map(row)) + (missed.length && ans.length > 1 ? '<p>You also left out ' + (missed.length === 1 ? 'one right option.' : missed.length + ' right options.') + '</p>' : '');
+      if (missed.length) return '<p>What you chose is right, but ' + (missed.length === 1 ? 'one more option is right too.' : missed.length + ' more options are right too.') + '</p>';
+      return '<p>' + (picked.length ? 'Your answer is right. The other options are wrong for these reasons:' : 'You haven\u2019t chosen an answer. Here is what is wrong with each wrong option:') + '</p>' + list(Object.keys(w.wrong).map(row));
     }
+    const v = now.run, failed = v && v.checks.find(c => !c.ok);
+    const last = !v ? '' : v.ok ? '<p>Your last run was accepted.</p>' : '<p>Your last run: <b>' + esc(v.verdict) + '</b>.' + (failed ? ' The first failed check was <code>' + esc(failed.expr) + '</code>.' : '') + '</p>';
+    return last + '<p>Common mistakes here:</p>' + list(w.traps);
   }
-  function verdictText(v){
-    if (!v) return 'Not run yet.';
-    let s = 'Verdict: ' + v.verdict + (v.total ? ' (' + v.pass + '/' + v.total + ' checks passed)' : '');
-    const bad = (v.checks || []).filter(c => !c.ok).map(c => '  failed: ' + c.expr); if (bad.length) s += '\n' + bad.slice(0, 15).join('\n');
-    if (v.why || v.mem) s += '\n' + (v.why || v.mem) + (v.spot ? ' (' + v.spot.file + ' line ' + v.spot.line + ')' : '');
-    if (v.leak) s += '\nMemory leak: ' + v.leak;
-    if (!v.compiled && v.diag) s += '\nCompiler output:\n' + String(v.diag).replace(/\x1b\[[0-9;]*m/g,'').slice(0, 3000);
-    if (v.out) s += '\nProgram output:\n' + String(v.out).slice(0, 1500);
-    if (v.stderr) s += '\nStderr:\n' + String(v.stderr).slice(0, 1500);
-    return s;
+  const ASKS = { hint: 'Give me a hint', explain: 'Explain the answer', wrong: 'Why is my answer wrong?', concept: 'What concept is this testing?' };
+  function mount(host, id, now, names){
+    const w = WHY[id]; if (!host || !w) return;
+    const el = document.createElement('div'); el.className = 'askw';
+    el.innerHTML = '<button type="button" class="askbtn" aria-expanded="false">\u2726 Explain this question</button>' +
+      '<div class="askp" hidden><div class="askq">' + Object.entries({ ...ASKS, ...names }).map(([k, t]) => '<button type="button" data-ask="' + k + '" aria-pressed="false">' + t + '</button>').join('') + '</div>' +
+      '<div class="aska" aria-live="polite"></div><div class="askfoot">Written in advance by an AI (Claude). If it disagrees with the compiler, trust the compiler.</div></div>';
+    host.appendChild(el);
+    const btn = el.querySelector('.askbtn'), panel = el.querySelector('.askp'), out = el.querySelector('.aska');
+    btn.onclick = () => { panel.hidden = !panel.hidden; btn.setAttribute('aria-expanded', !panel.hidden); };
+    el.querySelectorAll('[data-ask]').forEach(b => b.onclick = () => {
+      el.querySelectorAll('[data-ask]').forEach(x => x.setAttribute('aria-pressed', x === b));
+      const k = b.dataset.ask;
+      out.innerHTML = k === 'wrong' ? whyWrong(w, now()) : '<p>' + w[k] + '</p>';
+    });
   }
-  return { mount, verdictText };
+  return { mount };
 })();
 
 /* ---------- Roadmap: phases → concepts. Every cite is a section of the uploaded notes (book page numbers). ---------- */
@@ -577,12 +583,15 @@ const HERO_SVG=`<svg viewBox="0 0 520 380" xmlns="http://www.w3.org/2000/svg" ro
 </svg>
 `;
 const store = SYNC;
-/* ================= C++: cpp.py compiles and runs it with this Mac's clang++ ================= */
+/* ================= C++: compiled and run by cpp.py on your Mac, or by online.js on the website ================= */
 const CPP = (() => {
   const subs = new Set();
   let st = { state: 'loading' };
+  const set = s => { st = s; subs.forEach(f => f(st)); };
+  const on = f => { subs.add(f); f(st); return () => subs.delete(f); };
+  if (ONLINE) { WEB.status(set); return { run: WEB.run, on }; }
   fetch('api/compiler').then(r => r.json()).then(s => ({ state: s.ok ? 'ready' : 'error', ...s }), () => ({ state: 'error', msg: 'The study hub isn\u2019t running. Start it again and reload this page.' }))
-    .then(s => { st = s; subs.forEach(f => f(st)); });
+    .then(set);
   /* Resolves to the verdict from cpp.py. onOut gets the output so far, for an ungraded run. */
   async function run({ code, test, stdin }, onRunning, onOut) {
     const r = await fetch('api/run', { method: 'POST', headers: HEADERS, body: JSON.stringify({ code, test, stdin }) });
@@ -602,7 +611,7 @@ const CPP = (() => {
     if (!done) throw new Error('The study hub stopped before the run finished.');
     return done;
   }
-  return { run, on(f) { subs.add(f); f(st); return () => subs.delete(f); } };
+  return { run, on };
 })();
 
 /* ================= Code editor: textarea + line gutter + symbol keys ================= */
@@ -690,6 +699,7 @@ function makeWorkspace(root, { key, starter, test, graded = true, onResult, stdi
     if (v.verdict === 'Could not run') {
       h += `<p class="note bad">${esc(v.diag)}</p>`;
     } else if (!v.compiled) {
+      if (v.why) h += `<p class="note bad">${esc(v.why)}</p>`;
       h += items.length ? `<ul class="diags">${items.filter(d => d.kind !== 'note' || items.length < 8).map(d => `<li class="${d.kind}"><button class="link" data-goto="${d.f === 'main.cpp' && d.line <= userLines ? d.line : ''}">${d.f === 'main.cpp' ? 'your code' : 'tests'} line ${d.line}</button> <b>${d.kind}:</b> ${esc(d.msg)}</li>`).join('')}</ul>` : '';
       h += `<details${items.length ? '' : ' open'}><summary>Full compiler output</summary><pre class="cb err">${esc(diag || 'No output')}</pre></details>`;
     } else {
@@ -1390,7 +1400,7 @@ V.home=()=>`
 <li><b>Your lecture slides, Lectures 1–12</b> (12 uploaded PDFs, e.g. “Lecture 04 - Machine Model Part 1”). Every lecture question cites the slide it comes from.<div class="fine">Uploaded directly; no Google Drive copies were found to link to.</div></li>
 <li><b>Programming and Data Structures, Release 0.3</b> — Amir Kamil, dated Sep 04, 2026 (309 pages), your uploaded <code>eecs280notes.pdf</code>. Roadmap, simulators and problems cite it by section and printed page number (PDF page − 5).<div class="fine">Uploaded directly; no Google Drive copy was found to link to.</div></li>
 <li><a href="https://eecs280staff.github.io/eecs280.org/syllabus.html">EECS 280 syllabus, eecs280.org</a> — general course information.<div class="fine">The six-project lineup and weights come from your Lecture 1 slides (slides 7 and 15). Step-by-step project details follow recent published specs and are marked to verify against yours.</div></li></ol>
-<p class="fine">Material marked “Beyond the notes” is optional context. Programs are compiled and run by your Mac's own clang++.</p></section>
+<p class="fine">Material marked “Beyond the notes” is optional context. Programs are compiled and run by ${ONLINE?'Clang, inside this browser':"your Mac's own clang++"}.</p></section>
 <section class="band alt"><h2>How to use it</h2><div class="howto">
 <div><h3>1 · After each lecture</h3><p>Do its exercise set in Practice mode (check as you go, read every explanation), then retake it as a Timed test until you score 80%+.</p></div>
 <div><h3>2 · Write real code</h3><p>Every lecture set ends with coding tasks, and each practice problem opens in an editor. Run tests compiles with the course flags and grades your code.</p></div>
@@ -1422,7 +1432,7 @@ ${PROJECTS.map(p=>`<section class="band proj" id="${p.id}"><h2>${esc(p.t)}</h2><
 <div class="two pj"><ol class="steps">${p.steps.map((s,i)=>`<li><label class="done"><input type="checkbox" data-pk="${p.id}-${i}" ${store.get('s.'+p.id+'-'+i)?'checked':''}> <b>${esc(s[0])}</b></label><p>${esc(s[1])}</p></li>`).join('')}</ol>
 <div><div class="trap"><b>Where points are lost</b><ul>${p.pitfalls.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div class="chips">${simLink(p.sim)}${p.probs.map(probLink).join('')}</div><div class="cite">Sources: ${esc(p.cites)}</div></div></div></section>`).join('')}`;
 
-V.practice=()=>`<section class="band"><h1>Practice problems</h1><p class="lede">${PROBS.length} problems in LeetCode style. Open one to write your solution in the editor; Run tests compiles it on this Mac with the course flags and checks it against the tests. Every reference solution was compiled and checked with g++ and sanitizers.</p>
+V.practice=()=>`<section class="band"><h1>Practice problems</h1><p class="lede">${PROBS.length} problems in LeetCode style. Open one to write your solution in the editor; Run tests compiles it ${ONLINE?'in this browser':'on this Mac'} with the course flags and checks it against the tests. Every reference solution was compiled and checked with g++ and sanitizers.</p>
 <div class="filters"><div class="chips" data-f="topic"><button class="chip on" data-v="">All topics</button>${Object.entries(TOPICS).map(([k,v])=>`<button class="chip" data-v="${k}">${esc(v)}</button>`).join('')}</div><div class="chips" data-f="diff"><button class="chip on" data-v="">Any level</button><button class="chip" data-v="Easy">Easy</button><button class="chip" data-v="Medium">Medium</button><button class="chip" data-v="Hard">Hard</button></div><label class="search"><input type="search" placeholder="Search problems" data-k="q"></label></div>
 <div class="out" data-k="pstat"></div><table class="ptable"><thead><tr><th>Status</th><th>Problem</th><th>Topic</th><th>Level</th></tr></thead><tbody data-k="plist"></tbody></table></section>
 <section class="band alt" id="drills"><h2>Predict the result</h2><p>Read the program, choose what happens. Answers came from compiling and running each one (undefined behavior confirmed with sanitizers). After answering, open any of them in the Playground to experiment.</p><div class="out" data-k="dscore"></div><div class="dlist">${DRILLS.map(drill).join('')}</div>
@@ -1430,8 +1440,8 @@ V.practice=()=>`<section class="band"><h1>Practice problems</h1><p class="lede">
 function drill(d){ const st=store.get('d.'+d.id); return `<article class="drill" id="drill-${d.id}" data-d="${d.id}"><div class="dh"><div class="muted">${esc(TOPICS[d.topic]||d.topic)} · ${d.kind==='compile'?'does it compile?':d.kind==='ub'?'defined or not?':'what prints?'}</div>${FLAG.btn('drill-'+d.id)}</div><pre class="cb"><code>${esc(d.code)}</code></pre><div class="opts">${d.choices.map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div><div class="ans">${st?answerText(d,st==='1'):''}</div><div class="cite">Source: Kamil notes ${esc(d.cite)}</div></article>`; }
 function answerText(d,right){ return `<span class="${right?'ok':'bad'}">${right?'Correct.':'Answer: '+esc(d.display_ans||d.ans)+'.'}</span> ${esc(d.why)} <button class="mini" data-play="${d.id}">Open in Playground</button>`; }
 
-V.playground=()=>`<section class="band"><h1>Playground</h1><p class="lede">Write any C++17 program and run it here. Type input for cin below the editor. Leaks, bad memory access and undefined behavior such as signed overflow are reported with the line number.</p><div class="pgws"></div>
-<details class="lim"><summary>How your program runs</summary><ul><li>Compiled by your Mac's clang++ with -std=c++17 -Wall -pedantic, AddressSanitizer and UndefinedBehaviorSanitizer. Graded problems also use -Werror, like the course; here warnings are shown but don't stop the program.</li><li>Exceptions work. The program runs in a temporary folder that is deleted afterwards, without command-line arguments.</li><li>It runs as you, with no sandbox, so only run code you trust.</li><li>Programs stop after 6 seconds, 2 MB of output or 512 MB of memory from new.</li></ul></details></section>`;
+V.playground=()=>`<section class="band"><h1>Playground</h1><p class="lede">Write any C++17 program and run it here. Type input for cin below the editor. Leaks, bad memory access and undefined behavior such as signed overflow are reported${ONLINE?'':' with the line number'}.</p><div class="pgws"></div>
+<details class="lim"><summary>How your program runs</summary>${ONLINE?`<ul><li>Compiled in this browser by Clang (WebAssembly) with -std=c++17 -Wall -pedantic and undefined-behavior checks. The first run downloads about 100 MB. Graded problems also use -Werror, like the course; here warnings are shown but don't stop the program.</li><li>Exceptions (throw, try, catch) don't work on the website.</li><li>Leaks, double deletes and many out-of-range indexes are caught, but the website can't say on which line. It can miss a dangling pointer. The Mac version checks more.</li><li>Your code stays in this browser. Programs stop after 6 seconds or 2 MB of output.</li></ul>`:`<ul><li>Compiled by your Mac's clang++ with -std=c++17 -Wall -pedantic, AddressSanitizer and UndefinedBehaviorSanitizer. Graded problems also use -Werror, like the course; here warnings are shown but don't stop the program.</li><li>Exceptions work. The program runs in a temporary folder that is deleted afterwards, without command-line arguments.</li><li>It runs as you, with no sandbox, so only run code you trust.</li><li>Programs stop after 6 seconds, 2 MB of output or 512 MB of memory from new.</li></ul>`}</details></section>`;
 
 /* ---------- Router ---------- */
 const views=['home','lectures','roadmap','beneath','sims','projects','practice','playground','review'];
@@ -1484,9 +1494,9 @@ function bindPractice(){
   document.querySelectorAll('.drill').forEach(el=>{ const d=DRILLS.find(x=>x.id===el.dataset.d); el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ if(store.get('d.'+d.id))return; const right=b.dataset.c===(d.display_ans||d.ans); store.set('d.'+d.id,right?'1':'0'); b.classList.add(right?'right':'wrong'); el.querySelector('.ans').innerHTML=answerText(d,right); bindPlay(); score(); }); });
   bindPlay(); score();
   document.querySelectorAll('.drill').forEach(el=>{ const d=DRILLS.find(x=>x.id===el.dataset.d); if(!d) return;
-    ASK.mount(el,'drill-'+d.id,()=>{ const st=store.get('d.'+d.id); const kind=d.kind==='compile'?'Does this compile?':d.kind==='ub'?'Is this defined behavior or undefined behavior?':'What does this program print?';
-      return `Type: "Predict the result" drill (${kind})\nTopic: ${TOPICS[d.topic]||d.topic}\nProgram:\n${d.code}\nChoices: ${d.choices.join(' | ')}\nCorrect answer: ${d.display_ans||d.ans}\nExplanation from the answer key: ${d.why}\nStudent status: ${st?(st==='1'?'answered correctly':'answered incorrectly')+' (answer HAS been revealed)':'not answered yet (answer NOT revealed)'}`; },
-      ['Explain why','Give me a hint','Walk through it line by line','What if I changed it?']); });
+    EXPLAIN.mount(el,d.id,()=>{ const bs=[...el.querySelectorAll('[data-c]')], right=d.display_ans||d.ans;
+      const picked=bs.findIndex(b=>b.classList.contains('wrong')); const ok=store.get('d.'+d.id)==='1';
+      return {opts:d.choices, ans:[d.choices.indexOf(right)], picked:ok?[d.choices.indexOf(right)]:picked<0?[]:[picked]}; }); });
 }
 
 /* ---------- Solve a problem ---------- */
@@ -1495,6 +1505,7 @@ function showSolve(p){
   $('#main').innerHTML=`<section class="band solve"><a href="#practice" class="back">← All problems</a>
   <div class="sh"><h1>${esc(p.t)}</h1><span class="pill ${p.diff}">${p.diff}</span><span class="muted">${esc(TOPICS[p.topic])}</span><span class="pill st" data-k="st">${solved?'✓ Accepted':'Not solved yet'}</span>${FLAG.btn('prob-'+p.id)}</div>
   <div class="sgrid2"><div class="pdesc"><p>${esc(p.prompt)}</p><div class="lbl">Examples</div><pre class="cb"><code>${esc(p.ex)}</code></pre>
+  ${ONLINE&&/\bthrow\b/.test(p.sol)?'<p class="note warn">This problem uses exceptions, which the website\u2019s compiler can\u2019t build. Solve it with the study hub on your Mac, or with g++.</p>':''}
   <div class="hints">${p.hints.map((h,k)=>`<details><summary>Hint ${k+1}</summary><p>${esc(h)}</p></details>`).join('')}</div>
   <details><summary>Tests your code must pass</summary><pre class="cb"><code>${esc(p.test)}</code></pre><p class="fine">Each assert becomes a check that reports pass/fail and keeps going. Your code is placed first, then the tests.</p></details>
   <details class="sol"><summary>Reference solution (try first!)</summary><pre class="cb"><code>${esc(p.sol)}</code></pre></details>
@@ -1504,8 +1515,7 @@ function showSolve(p){
   nav('practice'); window.scrollTo(0,0);
   const ws=makeWorkspace($('.pws'),{key:'prob-'+p.id,starter:p.starter,test:p.test,graded:true,onResult:v=>{ if(v.verdict==='Accepted'){ store.set('p.'+p.id,'solved'); const s=$('[data-k=st]'); if(s) s.textContent='✓ Accepted'; } }});
   onLeave(ws.destroy);
-  ASK.mount($('.pdesc'),'prob-'+p.id,()=>`Type: LeetCode-style coding problem (${p.diff}), topic ${TOPICS[p.topic]}\nTitle: ${p.t}\nPrompt: ${p.prompt}\nExamples:\n${p.ex}\nHints shown on the page: ${p.hints.join(' / ')}\nTests the code must pass:\n${p.test}\nReference solution (the student may not have looked; treat as NOT revealed unless they ask for it):\n${p.sol}\nConcept note: ${p.why}\n\nStudent's current code:\n${ws.code}\n\nLast test run: ${ASK.verdictText(ws.last)}`,
-    ['Give me a hint','Why is my code failing?','Review my code','Explain the concept']);
+  EXPLAIN.mount($('.pdesc'),p.id,()=>({run:ws.last}),{explain:'Explain the solution',wrong:'Why is my code failing?'});
 }
 
 /* ---------- Lecture exercise sets ---------- */
@@ -1547,21 +1557,6 @@ function feedback(li,it,g,reveal){
   if(reveal) h+=`<p class="ex"><b>Why.</b> ${esc(it.ex)}</p>${it.t==='code'?`<details><summary>Reference solution</summary><pre class="cb"><code>${esc(it.sol)}</code></pre></details>`:''}`;
   fb.innerHTML=h;
 }
-function lecCtx(L,it,k,li,S){
-  const kinds={mc:'multiple choice (one answer)',multi:'multiple choice (select all that apply)',fill:'fill in the blanks',lines:'find the buggy line(s) in the code',code:'write code that passes tests'};
-  const revealed=S.done||!!li.querySelector('.fb').innerHTML.trim();
-  let s=`Lecture ${L.n}: ${L.title} (slides: ${it.s})\nQuestion ${k+1}, type: ${kinds[it.t]}\nQuestion: ${it.q}\n`;
-  if(it.code) s+=`Code:\n${it.t==='lines'?it.code.split('\n').map((l,j)=>(j+1)+': '+l).join('\n'):it.code}\n`;
-  const a=readAnswer(li,it);
-  if(it.t==='mc'||it.t==='multi'){ s+=`Options:\n${it.opts.map((o,j)=>`  ${String.fromCharCode(65+j)}. ${o}`).join('\n')}\n`;
-    const L2=j=>String.fromCharCode(65+j)+'. '+it.opts[j];
-    s+=`Correct: ${it.t==='mc'?L2(it.ans):it.ans.map(L2).join(' ; ')}\nStudent picked: ${it.t==='mc'?(a==null?'nothing yet':L2(a)):(a.length?a.map(L2).join(' ; '):'nothing yet')}\n`; }
-  if(it.t==='lines') s+=`Correct buggy line(s): ${it.ans.join(', ')}\nStudent marked: ${a.length?a.join(', '):'nothing yet'}\n`;
-  if(it.t==='fill') s+=it.blanks.map((b,j)=>`Blank "${b.l}": accepted ${b.a.join(' or ')}; student wrote "${a[j]||''}"`).join('\n')+'\n';
-  if(it.t==='code') s+=`Starter:\n${it.starter}\nTests:\n${it.test}\nReference solution:\n${it.sol}\nStudent's current code:\n${S.ws[k]?S.ws[k].code:''}\nLast run: ${ASK.verdictText(S.codeV[k])}\n`;
-  s+=`Explanation from the answer key: ${it.ex}\nAnswer revealed to the student: ${revealed?'YES':'NO'}`;
-  return s;
-}
 function showLecture(L,focusK){
   const rec=lecRec(L.n); const total=L.items.reduce((a,it)=>a+itemPts(it),0);
   let sess=null; try{ sess=JSON.parse(store.get('sess.'+L.n)||'null'); }catch(e){}
@@ -1590,7 +1585,7 @@ function showLecture(L,focusK){
     li.querySelector('.chk').onclick=async()=>{ S.rv.add(k); S.dirty=true; if(it.t==='code'){ const v=await S.ws[k].run(); S.codeV[k]=v; feedback(li,it,gradeItem(it,null,v),true);} else feedback(li,it,gradeItem(it,readAnswer(li,it)),true); saveSess(); };
     li.querySelector('.show').onclick=()=>{ S.rv.add(k); S.dirty=true; if(it.t==='code'){ feedback(li,it,{f:0,v:S.codeV[k]},true); saveSess(); return; } const g=gradeItem(it,readAnswer(li,it)); feedback(li,it,g,true); saveSess(); };
     if(it.t==='code'){ S.ws[k]=makeWorkspace(li.querySelector('.lws'),{key:`lec${L.n}-${k}`,starter:it.starter,test:it.test,graded:true,runLabel:'Run tests',onResult:v=>{ S.codeV[k]=v; upd(); }}); li.querySelector('.chk').textContent='Run & check'; }
-    ASK.mount(li,`lec${L.n}-${k}`,()=>lecCtx(L,it,k,li,S));
+    EXPLAIN.mount(li,`${L.n}.${k}`,()=>{ if(!it.opts) return {run:it.t==='code'?S.ws[k].last:null}; const a=readAnswer(li,it); return {opts:it.opts, ans:[].concat(it.ans), picked:a==null?[]:[].concat(a)}; },it.t==='code'?{explain:'Explain the solution',wrong:'Why is my code failing?'}:{});
   });
   function answered(){ return L.items.filter((it,k)=>{ const li=qlist.children[k]; if(it.t==='code') return !!S.codeV[k]||!!store.get(`code.lec${L.n}-${k}`); const a=readAnswer(li,it); return it.t==='mc'?a!==null:it.t==='fill'?a.some(x=>x.trim()):a.length>0; }).length; }
   function upd(){ if(!tbar.hidden) $('[data-k=ans]').textContent=`${answered()} / ${L.items.length} answered`; if(S.started&&!S.done){ S.dirty=true; saveSess(); } }
@@ -1662,7 +1657,7 @@ V.review=()=>{
   const wrong=DRILLS.filter(d=>store.get('d.'+d.id)==='0');
   const drafts=PROBS.filter(p=>store.get('code.prob-'+p.id)&&store.get('p.'+p.id)!=='solved');
   const empty=msg=>`<p class="rvempty">${msg}</p>`;
-  return `<section class="band"><h1>Review</h1><p class="lede">Everything you've paused, flagged or missed, in one place. It's saved on this computer, so it's the same in any browser here.</p>
+  return `<section class="band"><h1>Review</h1><p class="lede">Everything you've paused, flagged or missed, in one place. It's saved ${ONLINE?'in this browser, on this device only':"on this computer, so it's the same in any browser here"}.</p>
   <div class="rvsec"><h2>⏸ Paused sessions <span class="muted">${paused.length}</span></h2>${paused.length?`<ul class="rvlist">${paused.map(({L,s})=>`<li><div class="rvt"><a href="#lec-${L.n}">Lecture ${L.n} · ${esc(L.title)}</a><span class="muted">${s.mode==='test'?'Timed test · '+fmtT(Math.max(0,L.minutes*60-s.el))+' left':'Practice · '+fmtT(s.el)+' elapsed'} · ${Object.keys(s.a||{}).length} of ${L.items.length} touched${s.at?' · '+new Date(s.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''}</span></div><a class="btn pri" href="#lec-${L.n}">Resume</a></li>`).join('')}</ul>`:empty('No paused sets. Hit ⏸ Pause during any lecture set (or just close the tab) and it will wait for you here.')}</div>
   <div class="rvsec"><h2>⚑ Flagged <span class="muted">${flags.length}</span></h2>${flags.length?`<ul class="rvlist">${flags.map(({f,r})=>rvRow(r,{flag:1,html:FLAG.btn(f.id)})).join('')}</ul>`:empty('Nothing flagged yet. Use ⚐ Flag on any lecture question, practice problem or drill to save it here.')}</div>
   <div class="rvsec"><h2>✗ Missed on your last graded attempt <span class="muted">${missed.length}</span></h2>${missed.length?`<ul class="rvlist">${missed.map(x=>rvRow(x.r,{html:FLAG.btn(x.id)})).join('')}</ul>`:empty('Submit a lecture set for a grade and any questions you miss show up here.')}</div>

@@ -1,0 +1,1959 @@
+{
+ "d1": {
+  "wrong": {
+   "1": "The 5 is stored in f's own copy, which disappears when f returns.",
+   "2": "g has a reference parameter, so its assignment does reach <code>a</code>.",
+   "3": "The first call can't change <code>a</code>, and the second one sets it to 7, not 5."
+  },
+  "hint": "Look only at the two parameter lists. Which function gets a copy, and which gets another name for <code>a</code>?",
+  "explain": "<code>f(a)</code> creates a new <code>int x</code> in f's frame and copies 1 into it. Setting that x to 5 changes nothing in main, so the first print shows 1. <code>g(int &amp;x)</code> makes x another name for main's <code>a</code>, so <code>x = 7</code> writes into <code>a</code>. The second print shows 7.",
+  "concept": "Pass by value and pass by reference"
+ },
+ "d2": {
+  "wrong": {
+   "1": "<code>*q = 10</code> writes through the pointer into x, so x is no longer 3.",
+   "2": "After <code>q = &amp;y</code>, <code>*q += *p</code> changes y.",
+   "3": "x is set to 10, not increased by 10."
+  },
+  "hint": "Draw x and y as boxes and p and q as arrows. Redraw an arrow whenever a pointer itself is assigned.",
+  "explain": "p and q both point at x, so <code>*q = 10</code> stores 10 in x. <code>q = &amp;y</code> moves only q's arrow. p still points at x. Then <code>*q += *p</code> means y = y + x = 4 + 10 = 14.",
+  "concept": "Pointers: changing the pointer or changing what it points to"
+ },
+ "d3": {
+  "wrong": {
+   "1": "This would be right if the function received the whole array, but it receives a pointer to its first element.",
+   "2": "In main, no decay happens inside <code>sizeof(a)</code>, so the first comparison is true.",
+   "3": "Both statements are true. See the explanation above for each one."
+  },
+  "hint": "Is the parameter <code>int arr[]</code> really an array?",
+  "explain": "In main, <code>a</code> is an array of 10 ints, so <code>sizeof(a)</code> is the size of all ten. In a parameter list, <code>int arr[]</code> means <code>int *arr</code>. So <code>sizeof(arr)</code> is the size of a pointer. Both comparisons are true and print 1.",
+  "concept": "Array decay"
+ },
+ "d4": {
+  "wrong": {
+   "1": "30 is one element after p, not two.",
+   "2": "<code>p[-1]</code> goes one back from 20 to 10, and the distance from index 1 to index 3 is 2.",
+   "3": "Pointer subtraction counts elements. 8 would be the distance in bytes."
+  },
+  "hint": "Which element does p point at? Count in elements from there.",
+  "explain": "<code>p = a + 1</code> points at 20. <code>p + 2</code> is two elements further, at 40. <code>p[-1]</code> means <code>*(p - 1)</code>, which is 10. <code>&amp;a[3] - p</code> is the number of elements between index 1 and index 3, which is 2.",
+  "concept": "Pointer arithmetic"
+ },
+ "d5": {
+  "wrong": {
+   "1": "<code>strlen</code> and <code>cout</code> don't know the original length. They stop at the new terminator.",
+   "2": "The array also holds the terminator of the literal, so its size is 6.",
+   "3": "<code>cout</code> stops at the first <code>'\\0'</code> just as <code>strlen</code> does."
+  },
+  "hint": "Which of the three looks for <code>'\\0'</code>, and which only looks at the type?",
+  "explain": "<code>char s[] = \"hello\"</code> makes an array of 6 chars: five letters and the terminator. Writing <code>'\\0'</code> at index 2 gives h, e, <code>\\0</code>, l, o, <code>\\0</code>. <code>strlen</code> and <code>cout</code> stop at the first <code>'\\0'</code>, so they see \"he\" with length 2. <code>sizeof</code> is fixed by the type and stays 6.",
+  "concept": "C-strings and the null terminator"
+ },
+ "d6": {
+  "wrong": {
+   "0": "You may see 42, because the memory often hasn't been overwritten yet. That is luck, not defined behavior.",
+   "1": "The types match, so it compiles. Compilers usually only warn, unless <code>-Werror</code> turns the warning into an error.",
+   "3": "The memory isn't cleared when a function returns."
+  },
+  "hint": "How long does <code>local</code> live?",
+  "explain": "<code>local</code> is stored in make's stack frame. When make returns, that frame is gone and <code>local</code> is dead, but p still holds its old address. Reading <code>*p</code> accesses a dead object. The language promises nothing about the result.",
+  "concept": "Dangling pointers and object lifetime"
+ },
+ "d7": {
+  "wrong": {
+   "0": "It never runs, because the compiler rejects the conversion.",
+   "2": "The error is found at compile time. Undefined behavior would need a cast such as <code>const_cast</code>.",
+   "3": "It doesn't compile at all."
+  },
+  "hint": "What is the exact type of <code>&amp;x</code> when x is const?",
+  "explain": "x is <code>const int</code>, so <code>&amp;x</code> has type <code>const int *</code>. Storing it in an <code>int *</code> would allow <code>*p = 4</code> to change a constant. C++ doesn't convert <code>const int *</code> to <code>int *</code> implicitly, so line 3 is an error.",
+  "concept": "const correctness with pointers"
+ },
+ "d8": {
+  "wrong": {
+   "1": "p was moved to b, so <code>*p</code> is 2.",
+   "2": "Each line does exactly what its kind of const allows.",
+   "3": "<code>*q = 5</code> changes a."
+  },
+  "hint": "Read the pointer declarations from right to left.",
+  "explain": "<code>const int *p</code> is a pointer to a const int. You can't write through p, but you can point it at something else, so <code>p = &amp;b</code> is fine. <code>int *const q</code> is a const pointer to an int. It can't be moved, but <code>*q = 5</code> is fine and sets a to 5. So <code>*p</code> is b = 2, and a is 5.",
+  "concept": "Pointer to const and const pointer"
+ },
+ "d9": {
+  "wrong": {
+   "1": "This follows the initializer list, but C++ follows the declarations.",
+   "2": "Both members are constructed, so two characters are printed.",
+   "3": "It is legal. With <code>-Wall</code> you get a warning, and with <code>-Werror</code> that warning stops the build."
+  },
+  "hint": "Does the order in the initializer list matter?",
+  "explain": "Members are always initialized in the order in which they are declared. <code>first</code> is declared before <code>second</code>, so its constructor runs first and prints 1. Then <code>second</code> prints 2. The order in the initializer list has no effect, and g++ warns about the difference.",
+  "concept": "Order of member initialization"
+ },
+ "d10": {
+  "wrong": {
+   "1": "D's body can use its base and members, so they must be ready before it runs.",
+   "2": "The base comes before the members.",
+   "3": "The member m is built before D's body runs, not after."
+  },
+  "hint": "What has to exist before D's constructor body can run?",
+  "explain": "Constructing D first builds the base B, then the member m, and then runs D's constructor body. That prints B M D. Destruction goes in the opposite order: D's destructor body, then the member, then the base.",
+  "concept": "Order of constructors and destructors"
+ },
+ "d11": {
+  "wrong": {
+   "1": "This would be right if <code>talk</code> were virtual.",
+   "2": "<code>fly</code> is virtual, so Duck's version runs.",
+   "3": "Both are the wrong way round."
+  },
+  "hint": "Check each function in Bird: does it say <code>virtual</code>?",
+  "explain": "b has static type Bird, but it refers to a Duck. <code>talk</code> isn't virtual, so the compiler picks <code>Bird::talk</code> from the static type. <code>fly</code> is virtual, so the version of the actual object is called, which is <code>Duck::fly</code>.",
+  "concept": "Static and dynamic binding"
+ },
+ "d12": {
+  "wrong": {
+   "1": "That would need a reference or a pointer to the original Duck.",
+   "2": "A Duck can be converted to a Bird, so it compiles.",
+   "3": "Slicing is well defined. It is just rarely what you want."
+  },
+  "hint": "How does <code>launch</code> take its parameter?",
+  "explain": "<code>launch(Bird b)</code> takes a Bird by value. A new Bird is made by copying only the Bird part of d. The new object is a real Bird, so its virtual function is <code>Bird::fly</code>. With <code>Bird &amp;b</code>, it would print \"paddle\".",
+  "concept": "Object slicing"
+ },
+ "d13": {
+  "wrong": {
+   "0": "The old value may still be there by chance, but nothing guarantees it.",
+   "2": "The compiler doesn't track which pointers are still valid.",
+   "3": "<code>delete</code> neither clears the memory nor sets p to null."
+  },
+  "hint": "What does <code>delete p</code> do to the int, and what does it do to p?",
+  "explain": "<code>delete p</code> ends the life of the int. p itself still holds the old address, so it is now a dangling pointer. Reading <code>*p</code> uses an object that no longer exists.",
+  "concept": "Use after free"
+ },
+ "d14": {
+  "wrong": {
+   "0": "The variables are different, but they hold the same address.",
+   "2": "A leak is memory that is never freed. This memory is freed twice.",
+   "3": "The types are right, so it compiles."
+  },
+  "hint": "How many arrays were created with <code>new</code>? How many times are they deleted?",
+  "explain": "There is one array and two pointers to it. <code>delete[] p</code> frees it. <code>delete[] q</code> frees the same address again, which is a double free. Each <code>new[]</code> needs exactly one <code>delete[]</code>, however many pointers there are.",
+  "concept": "Double free"
+ },
+ "d15": {
+  "wrong": {
+   "0": "Creating the copy causes no problem. The error happens when both destructors run.",
+   "1": "The int is freed, and even twice, so it isn't leaked.",
+   "3": "The compiler provides the missing copy constructor, so it compiles."
+  },
+  "hint": "No copy constructor is written. What does the compiler's version do with p?",
+  "explain": "<code>Box b = a</code> uses the implicit copy constructor, which copies each member. Both boxes then hold the same address. At the end of main, b's destructor deletes the int, and then a's destructor deletes it again. A class that owns memory needs its own destructor, copy constructor and assignment operator.",
+  "concept": "Shallow copies and the Big Three"
+ },
+ "d16": {
+  "wrong": {
+   "0": "This would be right without <code>static</code>, because n would start at 0 in each call.",
+   "2": "<code>++n</code> increases n before its value is returned.",
+   "3": "A static local variable is ordinary C++."
+  },
+  "hint": "Is n created again for each call?",
+  "explain": "A <code>static</code> local variable is initialized once and lives until the program ends. All the calls share the same n. The three calls return 1, 2 and 3, and only the last one is printed.",
+  "concept": "Static storage duration"
+ },
+ "d17": {
+  "wrong": {
+   "0": "1 is still the value of <code>v[0]</code>, but <code>first</code> no longer refers to it.",
+   "2": "The compiler can't see that the reference has become invalid.",
+   "3": "Freed memory has no guaranteed value."
+  },
+  "hint": "What must a vector do when it has no room for another element?",
+  "explain": "When the capacity is used up, <code>push_back</code> allocates a larger array, moves the elements there and frees the old array. <code>first</code> still refers to a place in the old one. After 100 calls this has certainly happened, so reading <code>first</code> is a use after free.",
+  "concept": "Iterator and reference invalidation"
+ },
+ "d18": {
+  "wrong": {
+   "1": "The second print happens as the calls return, so the innermost call prints first.",
+   "2": "The first print comes before the recursive call, so 3 is printed first.",
+   "3": "The second <code>cout</code> runs too."
+  },
+  "hint": "What does each call still have to do after <code>f(n - 1)</code> returns?",
+  "explain": "Each call prints n, calls f for n − 1, and then prints n again. On the way down you see 3 2 1. <code>f(0)</code> returns at once. Then the waiting calls continue, starting with the innermost, and print 1 2 3.",
+  "concept": "Recursion and the call stack"
+ },
+ "d19": {
+  "wrong": {
+   "0": "It would need T to be chosen first, and that is exactly what fails.",
+   "2": "The same applies here. There is no function to call.",
+   "3": "Deduction happens at compile time, so this is a compile error."
+  },
+  "hint": "What would T have to be for the first argument? And for the second?",
+  "explain": "For a function template, T is deduced separately from each argument. 3 gives <code>int</code> and 4.5 gives <code>double</code>. These don't agree, and no conversions are tried during deduction, so the call fails. <code>maxv&lt;double&gt;(3, 4.5)</code> names T explicitly and works.",
+  "concept": "Template argument deduction"
+ },
+ "d20": {
+  "wrong": {
+   "1": "d doesn't share c's counter. It has its own.",
+   "2": "c has already been called twice before the print.",
+   "3": "The two objects don't influence each other."
+  },
+  "hint": "When was d copied from c?",
+  "explain": "d is copied from c while c's n is still 0. After that, they are two separate objects. c is called three times, so its last call returns 3. d is called once and returns 1.",
+  "concept": "Functors with state"
+ },
+ "d21": {
+  "wrong": {
+   "1": "Local objects are destroyed before the handler starts.",
+   "2": "Nothing after the call in the try block is executed.",
+   "3": "g is still destroyed when an exception leaves the function."
+  },
+  "hint": "What happens to g while the exception leaves <code>inner</code>?",
+  "explain": "The throw leaves <code>inner</code>. On the way out, its local objects are destroyed, so <code>~G</code> is printed. Control then jumps to the matching <code>catch</code>, which prints \"caught 1\". The rest of the try block, with \"after\", is skipped.",
+  "concept": "Exceptions and stack unwinding"
+ },
+ "d22": {
+  "wrong": {
+   "1": "<code>m[\"a\"]</code> isn't only a lookup. It also inserts.",
+   "2": "The order is by key, not by insertion.",
+   "3": "The loop prints the value after each key, and the missing one was set to 0."
+  },
+  "hint": "What does <code>m[\"a\"];</code> do when \"a\" isn't in the map?",
+  "explain": "<code>operator[]</code> inserts a missing key with a default value, which is 0 for int. So this line adds \"a\" with 0. A <code>map</code> keeps its keys sorted, so \"a\" comes before \"b\" although it was added later. The size is 2.",
+  "concept": "<code>operator[]</code> on a map"
+ },
+ "d23": {
+  "wrong": {
+   "1": "This is the order of insertion, which a set doesn't remember.",
+   "2": "A set doesn't keep duplicates. A <code>multiset</code> would.",
+   "3": "The default order is ascending."
+  },
+  "hint": "What does a set do with a second 3, and in which order does it store its elements?",
+  "explain": "A <code>std::set</code> keeps each value once, in sorted order. The second 3 is ignored. The loop visits the elements from the smallest to the largest.",
+  "concept": "std::set as a sorted container"
+ },
+ "d24": {
+  "wrong": {
+   "1": "This rounds down, as Python's <code>//</code> does. C++ cuts off toward zero.",
+   "2": "Two int operands always give an int.",
+   "3": "2.0 is a double, so the second division isn't an integer division."
+  },
+  "hint": "Which divisions have two ints? In which direction does C++ cut off?",
+  "explain": "<code>7 / 2</code> has two ints, so the fraction is cut off, giving 3. In <code>7 / 2.0</code> one operand is a double, so the result is 3.5. <code>-7 / 2</code> is −3.5 cut off toward zero, which is −3. The remainder must satisfy −7 = 2·(−3) + r, so r = −1.",
+  "concept": "Integer division and remainder"
+ },
+ "d25": {
+  "wrong": {
+   "1": "This would be right with signed numbers.",
+   "2": "The arithmetic is legal. Unsigned wraparound is even well defined.",
+   "3": "The program prints the result of a comparison, which is 0 or 1."
+  },
+  "hint": "What is the type of <code>v.size()</code>? Can that type hold −1?",
+  "explain": "<code>size()</code> returns <code>size_t</code>, which is unsigned. 0 − 1 can't be −1 in an unsigned type, so it wraps around to the largest value. That is greater than 0, and <code>true</code> prints as 1. A safer loop condition is <code>i + 1 &lt; v.size()</code>.",
+  "concept": "Unsigned arithmetic"
+ },
+ "d26": {
+  "wrong": {
+   "1": "<code>T b = a</code> creates a new object, so it isn't an assignment.",
+   "2": "<code>b = a</code> doesn't create an object, so it isn't the copy constructor.",
+   "3": "There are two objects, so there are two destructor calls."
+  },
+  "hint": "For each <code>=</code>, ask whether the object on the left already exists.",
+  "explain": "<code>T a;</code> calls the default constructor (D). <code>T b = a;</code> creates b, so it is the copy constructor (C), although it is written with <code>=</code>. In <code>b = a;</code>, b already exists, so it is assignment (A). After the space, b and a are destroyed, which prints two <code>~</code>.",
+  "concept": "Copy constructor and assignment operator"
+ },
+ "d27": {
+  "wrong": {
+   "1": "b isn't another name for a, as an object variable in Java would be.",
+   "2": "<code>pa</code> points at a itself, so a is changed.",
+   "3": "b.x was set to 2 and isn't touched after that."
+  },
+  "hint": "After <code>P b = a;</code>, how many P objects are there?",
+  "explain": "<code>P b = a</code> copies the member x, so b is an independent object. Setting <code>b.x</code> to 2 doesn't affect a. <code>pa</code> points at a, so <code>pa-&gt;x += 10</code> turns a.x from 1 into 11.",
+  "concept": "Value semantics of structs"
+ },
+ "d28": {
+  "wrong": {
+   "1": "This assumes that the first loop changes the elements, but it only changes copies.",
+   "2": "This applies only the first loop, which is the one that has no effect.",
+   "3": "The second loop does change the elements."
+  },
+  "hint": "In which loop is x another name for the element?",
+  "explain": "<code>for (int x : v)</code> copies each element into x, so doubling x doesn't change the vector. <code>for (int &amp;x : v)</code> makes x a name for the element itself, so each element is increased by 1. The vector becomes 2, 3, 4.",
+  "concept": "Range-based for loops with and without a reference"
+ },
+ "two-sum": {
+  "traps": [
+   "Starting j at 0 lets an element pair with itself.",
+   "Comparing an <code>int</code> with <code>v.size()</code> gives a signed/unsigned warning. The cast to <code>int</code> avoids it."
+  ],
+  "hint": "For each index i, which later indices j still have to be tried?",
+  "explain": "The outer loop fixes i, and the inner loop tries every j after it, so each pair is checked once and i &lt; j always holds. The vector is passed by <code>const &amp;</code>, which avoids copying it and promises not to change it. This takes O(n²) time. The map version of this problem needs only one pass.",
+  "concept": "Nested loops and passing by reference to const"
+ },
+ "dedup-sorted": {
+  "traps": [
+   "Forgetting the empty vector. Then <code>v[0]</code> doesn't exist, and starting with w = 1 is wrong.",
+   "Calling <code>erase</code> for each duplicate. It works but moves all later elements each time, which takes O(n²)."
+  ],
+  "hint": "In a sorted vector, where are the copies of a value?",
+  "explain": "Equal values are neighbours. Everything before index w is the finished part, without repeats. Each new value is compared with the last one kept, <code>v[w - 1]</code>, and copied to position w only if it differs. w never gets ahead of r, so no unread value is lost. <code>resize(w)</code> removes the rest.",
+  "concept": "Two indices in one array"
+ },
+ "swap-three-ways": {
+  "traps": [
+   "Writing <code>int *t = a; a = b; b = t;</code> in <code>swap_ptr</code>. That swaps only the local copies of the pointers.",
+   "Forgetting to save one value first. After <code>a = b</code>, the old a is lost."
+  ],
+  "hint": "In each version, whose memory do <code>a</code> and <code>b</code> name?",
+  "explain": "In <code>swap_val</code>, a and b are copies in a new frame. They are swapped correctly and then disappear. In <code>swap_ref</code>, they are other names for the caller's variables. In <code>swap_ptr</code>, they hold the addresses, and <code>*a</code> and <code>*b</code> are the caller's variables. The pointers are also passed by value, but a copied address still leads to the same variable.",
+  "concept": "Pass by value, by reference and by pointer"
+ },
+ "mode": {
+  "traps": [
+   "Using <code>&gt;=</code>, which returns the largest of the tied values.",
+   "Forgetting the last run. Updating the best inside the outer loop handles every run, including the last."
+  ],
+  "hint": "What happens to equal values when you sort?",
+  "explain": "After sorting, equal values form one run. i is the start of a run and j moves to its end, so <code>j - i</code> is the count. The smallest values come first, and <code>&gt;</code> replaces the best only when a run is strictly longer, so a tie keeps the smaller value. v is passed by value, so sorting doesn't change the caller's vector.",
+  "concept": "Sorting to group equal values"
+ },
+ "median": {
+  "traps": [
+   "Forgetting to sort. The middle of an unsorted vector means nothing.",
+   "Using <code>n / 2</code> and <code>n / 2 + 1</code> for even n. Positions start at 0."
+  ],
+  "hint": "Sort a copy. Which positions are in the middle when n is odd, and when n is even?",
+  "explain": "With n odd, there are equally many positions before and after <code>n / 2</code>. With n even, the two middle positions are <code>n / 2 - 1</code> and <code>n / 2</code>, and the median is their mean. Passing by value gives a copy that can be sorted safely. The RME comment says what the function needs and what it returns.",
+  "concept": "RME comments and working on a copy"
+ },
+ "reverse-ptrs": {
+  "traps": [
+   "Dereferencing <code>end</code> before moving it. This reads past the end of the array.",
+   "Using <code>begin != end</code> as the only check without the <code>break</code>. With an odd length, the pointers would pass each other."
+  ],
+  "hint": "<code>end</code> points one past the last element. What must you do before using it?",
+  "explain": "The range is [begin, end), so <code>end</code> has to move back once before it points at a real element. Then swap the two elements and move <code>begin</code> forward. If the two pointers meet after moving <code>end</code>, one element is left in the middle, and it can stay where it is.",
+  "concept": "Half-open ranges and traversal by pointer"
+ },
+ "rotate": {
+  "traps": [
+   "Using <code>k % n</code> when n is 0, which is division by zero. Check n first.",
+   "Splitting after n − k elements instead of after k. That would rotate to the left."
+  ],
+  "hint": "What do you get if you reverse the whole array first?",
+  "explain": "Reversing everything brings the last k elements to the front, but in reverse order. The other n − k elements are reversed as well. Reversing each of the two parts separately restores the order inside them. No second array is needed. <code>k %= n</code> handles a k that is larger than n.",
+  "concept": "Changing an array in place with O(1) extra space"
+ },
+ "kadane": {
+  "traps": [
+   "Starting <code>best</code> at 0. For {-3, -1} the answer must be −1.",
+   "Using <code>p &lt;= arr + n</code>, which reads one element too many."
+  ],
+  "hint": "If the best sum ending just before this element is negative, is it worth keeping?",
+  "explain": "The best subarray that ends at <code>*p</code> either starts here or extends the best one that ends before. Extending helps only when that sum is positive. <code>cur</code> holds this value, and <code>best</code> keeps the largest one seen. <code>best</code> starts at the first element, so an array with only negative numbers works.",
+  "concept": "One-pass traversal by pointer"
+ },
+ "merge-arrays": {
+  "traps": [
+   "Forgetting the leftovers after the first loop.",
+   "Comparing with <code>a &lt; a + n</code> inside the loop. a moves, so its end must be computed once at the beginning."
+  ],
+  "hint": "Which two elements could be the next smallest?",
+  "explain": "Only the two front elements can be next. Copy the smaller one and move that pointer and <code>out</code>. When one array is finished, the two last loops copy the rest of the other. At most one of them does anything. <code>*out++ = *a++</code> copies a value and then moves both pointers on.",
+  "concept": "Merging with pointers"
+ },
+ "cstr-basics": {
+  "traps": [
+   "Leaving out the terminator in <code>my_strcpy</code>. The copy would then have no end.",
+   "Returning the moved pointer from <code>my_strcpy</code>. It must return the start, so keep <code>dst</code> unchanged.",
+   "Comparing only while both strings continue and then returning 0. \"ab\" and \"abc\" would seem equal."
+  ],
+  "hint": "All three functions walk until the same special character. Which one also has to copy it?",
+  "explain": "<code>my_strlen</code> moves a pointer to the terminator. The difference between the two pointers is the length. <code>my_strcpy</code> uses the value of the assignment as its condition, so the terminator is copied and then ends the loop. <code>my_strcmp</code> stops at the first difference or at the end of a. The difference of the two characters gives the sign.",
+  "concept": "C-strings and sentinel traversal"
+ },
+ "cstr-palindrome": {
+  "traps": [
+   "Skipping characters without checking <code>s &lt; e</code>. A string with only punctuation would run past the end.",
+   "Passing a negative <code>char</code> to <code>isalnum</code>. That is undefined behavior, so cast to <code>unsigned char</code> first."
+  ],
+  "hint": "You need a pointer to the last character. How do you find it in a C-string?",
+  "explain": "First walk to the terminator. Then one pointer comes from each side and skips everything that isn't a letter or a digit. The two characters are compared in lower case. The condition <code>s &lt; e</code> in the inner loops keeps the pointers from passing each other.",
+  "concept": "Two pointers on a C-string"
+ },
+ "cstr-words": {
+  "traps": [
+   "Counting spaces and adding 1. It fails for double spaces and for spaces at the beginning or end.",
+   "Forgetting to update <code>in</code> on every character."
+  ],
+  "hint": "A word begins at a non-space character. What comes just before it?",
+  "explain": "<code>in</code> remembers whether the previous character belonged to a word. When a non-space follows a space, or is the first character, a new word begins and is counted. Several spaces in a row then cause no extra words.",
+  "concept": "Traversal with a state variable"
+ },
+ "matrix-adt": {
+  "traps": [
+   "Using <code>row * height + col</code>. It works only for square matrices.",
+   "Returning <code>int</code> from <code>Matrix_at</code>. Callers would get a copy and couldn't write.",
+   "Calling <code>Matrix_init(out, in-&gt;width, in-&gt;height)</code> in the transpose."
+  ],
+  "hint": "How many complete rows come before (row, col) in the vector? How long is each one?",
+  "explain": "There are <code>row</code> complete rows with <code>width</code> elements each, then <code>col</code> more elements, so the index is <code>row * width + col</code>. <code>Matrix_at</code> returns a reference, so the caller can assign to it. The const version is needed for a <code>const Matrix *</code>. In the transpose, width and height are exchanged, and element (r, c) goes to (c, r).",
+  "concept": "C-style ADTs and row-major order"
+ },
+ "min-in-row": {
+  "traps": [
+   "Using <code>&lt;=</code>, which returns the rightmost column in a tie.",
+   "Starting with column 0 or with the value 0. Column 0 may be outside the range, and 0 may be smaller than every value."
+  ],
+  "hint": "Compare values, but remember a column.",
+  "explain": "<code>best</code> holds the column of the smallest value so far and starts at <code>col_start</code>. A later column replaces it only when its value is strictly smaller, so the leftmost one wins a tie. <code>col_end</code> itself isn't part of the range.",
+  "concept": "Finding an index of a minimum"
+ },
+ "fraction": {
+  "traps": [
+   "Leaving the sign in the denominator. 1/−2 and −1/2 would then be different.",
+   "Making <code>operator&lt;&lt;</code> a member. The left operand is the stream, so it must be a non-member that returns the stream by reference."
+  ],
+  "hint": "Where can you make sure that every Fraction is reduced and has a positive denominator?",
+  "explain": "The constructor calls <code>normalize</code>, so every Fraction satisfies the invariant from the start. No other member changes n or d. This makes <code>==</code> simple, because two equal fractions always have the same numerator and denominator. <code>operator+</code> builds its result with the constructor, so the result is reduced too.",
+  "concept": "Representation invariants and operator overloading"
+ },
+ "bank": {
+  "traps": [
+   "Leaving out <code>const</code> on <code>balance()</code>. <code>total</code> then doesn't compile.",
+   "Changing the balance before checking the amount."
+  ],
+  "hint": "Which member functions only read the balance?",
+  "explain": "The balance is private, so it changes only through <code>deposit</code> and <code>withdraw</code>, and both check the amount first. The invariant \"balance ≥ 0\" therefore always holds. <code>balance()</code> is const, which promises not to change the object. <code>total</code> loops over <code>const Account &amp;</code>, so only const members can be called there.",
+  "concept": "const member functions and encapsulation"
+ },
+ "shapes": {
+  "traps": [
+   "Leaving out <code>virtual ~Shape()</code>. Deleting a Circle through a <code>Shape *</code> is then undefined behavior.",
+   "Forgetting <code>const</code> in the override. With <code>override</code>, the compiler reports it.",
+   "Using <code>vector&lt;Shape&gt;</code>. An abstract class can't be stored by value."
+  ],
+  "hint": "Which functions can Shape not implement itself?",
+  "explain": "Shape can't know its area, so <code>area()</code> and <code>name()</code> are pure virtual and Shape is abstract. Each derived class overrides them. <code>total_area</code> calls <code>p-&gt;area()</code> through a <code>Shape *</code>, and dynamic binding picks the right version. The virtual destructor makes <code>delete</code> through a <code>Shape *</code> run the derived destructor.",
+  "concept": "Abstract classes and subtype polymorphism"
+ },
+ "factory": {
+  "traps": [
+   "Returning the address of a local Dog, which is a dangling pointer.",
+   "Leaving out the virtual destructor in Animal."
+  ],
+  "hint": "The object has to outlive the function. Where must it be created?",
+  "explain": "A local object would die when the function returns, so it is created with <code>new</code>. The return type is <code>Animal *</code>, so callers depend only on the interface. Which class is made is decided at run time by the string. An unknown kind gives <code>nullptr</code>. The caller must delete the object.",
+  "concept": "Factory functions and dynamic memory"
+ },
+ "generic-max": {
+  "traps": [
+   "Using <code>begin &lt; end</code> or <code>begin + 1</code>. List iterators don't support them.",
+   "Dereferencing <code>begin</code> before checking that the range isn't empty."
+  ],
+  "hint": "What can you do with every iterator? Which operations work only for some?",
+  "explain": "The template uses only <code>==</code>, <code>!=</code>, <code>++</code>, <code>*</code> and copying, which arrays, vectors and lists all support. <code>best</code> is an iterator, so the function can return the position and not just the value. With <code>&lt;</code>, an equal later element doesn't replace the first one. An empty range has no maximum, so <code>end</code> is returned.",
+  "concept": "Function templates and iterators"
+ },
+ "stack-template": {
+  "traps": [
+   "Using the front of the vector as the top. Each operation would then move all the elements.",
+   "Providing only the non-const <code>top</code>. It can't be called on a <code>const Stack &amp;</code>."
+  ],
+  "hint": "Which end of a vector is cheap to change?",
+  "explain": "The top of the stack is the back of the vector, where adding and removing take O(1) time on average. <code>top</code> returns a reference, so callers can change the top element. The const version is chosen for const stacks. <code>assert</code> checks the REQUIRES clause.",
+  "concept": "Class templates"
+ },
+ "vec2": {
+  "traps": [
+   "Returning <code>void</code> or a copy from <code>+=</code>. <code>(a += b) += c</code> would then not change a twice.",
+   "Changing the operands in <code>+</code>. <code>a + b</code> should leave both as they are."
+  ],
+  "hint": "Write <code>+=</code> first. Can <code>+</code> use it?",
+  "explain": "<code>+=</code> changes the object and returns <code>*this</code> by reference, so calls can be chained. <code>+</code> takes its left operand by value, so it can add to that copy and return it. In <code>2 * v</code> the left operand is a double, so the operator must be a non-member. The other order simply calls it. <code>&lt;&lt;</code> returns the stream so that output can be chained.",
+  "concept": "Operator overloading"
+ },
+ "intvector": {
+  "traps": [
+   "Copying only the pointer. Two objects then delete the same array.",
+   "Deleting the old array in assignment before checking for self-assignment. The elements would be lost.",
+   "Using <code>delete</code> instead of <code>delete[]</code> for an array."
+  ],
+  "hint": "Which resource does the class own? What must happen to it when copying, assigning and destroying?",
+  "explain": "Each IntVector owns one array, so the destructor deletes it. The copy constructor allocates a new array and copies the elements. Assignment does the same, but it must also free the old array and handle <code>v = v</code>. When the array is full, <code>grow</code> allocates twice the space, copies, frees the old array and keeps the new one. Because of the doubling, <code>push_back</code> takes O(1) time on average.",
+  "concept": "The Big Three and dynamic arrays"
+ },
+ "mystring": {
+  "traps": [
+   "Allocating only <code>strlen(s)</code> chars. <code>strcpy</code> then writes past the end.",
+   "Freeing <code>buf</code> before copying from it."
+  ],
+  "hint": "How many chars does a string of length len need?",
+  "explain": "The buffer has <code>len + 1</code> chars, because the terminator needs a place too. <code>+=</code> allocates a larger buffer, copies both parts, frees the old one and keeps the new one. The assignment operator makes a full copy <code>tmp</code> first and swaps with it. When <code>tmp</code> is destroyed, it frees the old buffer. If making the copy fails, the object is unchanged.",
+  "concept": "The Big Three with C-strings"
+ },
+ "ptr-container": {
+  "traps": [
+   "Writing <code>new Animal(*a)</code>. Animal is abstract, and even otherwise the copy would be sliced.",
+   "Writing only the copy constructor and the destructor. Assignment would still copy the pointers."
+  ],
+  "hint": "What does copying a <code>vector&lt;Animal*&gt;</code> copy?",
+  "explain": "Copying the vector copies only the addresses, so two Zoos would share and later delete the same animals. The Zoo doesn't know each animal's real type, so it can't write <code>new Dog(...)</code>. The virtual <code>clone()</code> solves this, because each animal makes a copy of its own type. The destructor and the assignment operator use <code>clear</code>.",
+  "concept": "Deep copies of polymorphic objects"
+ },
+ "ll-reverse": {
+  "traps": [
+   "Changing <code>next</code> before saving it. The rest of the list is lost.",
+   "Returning <code>first</code>, which is null at the end."
+  ],
+  "hint": "Before you change <code>first-&gt;next</code>, what do you have to save?",
+  "explain": "In each step, <code>prev</code> is the start of the part that is already reversed, and <code>first</code> is the start of the rest. Save the next node, point the current one back at <code>prev</code>, and move both pointers on. When nothing is left, <code>prev</code> is the new first node. An empty list returns <code>nullptr</code>.",
+  "concept": "Re-linking nodes"
+ },
+ "ll-merge": {
+  "traps": [
+   "Returning <code>&amp;dummy</code>. It is a local object, and it isn't part of the result.",
+   "Copying the rest in a loop. It is already linked, so one assignment is enough."
+  ],
+  "hint": "How can you avoid a special case for the first node?",
+  "explain": "The dummy node on the stack acts as a node before the first one, so <code>tail-&gt;next</code> always exists. In each step, <code>take</code> is a reference to the pointer a or b with the smaller front. Its node is attached, and that pointer moves on. At the end, the remaining list is attached in one step. No nodes are created.",
+  "concept": "Merging linked lists"
+ },
+ "ll-cycle": {
+  "traps": [
+   "Comparing before the first move. Both start at the same node, so it would always report a cycle.",
+   "Checking only <code>fast</code> and not <code>fast-&gt;next</code>. Then <code>fast-&gt;next-&gt;next</code> can read through a null pointer."
+  ],
+  "hint": "What happens if two runners with different speeds run on a circular track?",
+  "explain": "Without a cycle, <code>fast</code> reaches the end. With a cycle, both pointers get into it, and the distance from fast to slow shrinks by one with every step. So they meet. Only two pointers are stored, so the extra memory is O(1).",
+  "concept": "Slow and fast pointers"
+ },
+ "ll-nth": {
+  "traps": [
+   "Deleting the node before reading its <code>next</code>.",
+   "Forgetting <code>delete</code>. The node was allocated with <code>new</code>, so it would leak."
+  ],
+  "hint": "Put two pointers n nodes apart. Where is the second when the first reaches the end?",
+  "explain": "<code>lead</code> starts n nodes ahead. <code>link</code> is the address of the pointer that leads to the current node, first <code>&amp;first</code> and then the address of some <code>next</code>. When <code>lead</code> is null, <code>*link</code> points at the node to remove. Changing <code>*link</code> unlinks it, even if it is the first node. Then it is deleted.",
+  "concept": "Pointers to pointers"
+ },
+ "dll-erase": {
+  "traps": [
+   "Reading <code>p-&gt;next</code> after <code>delete p</code>, which is a use after free.",
+   "Forgetting <code>first</code> or <code>last</code> when the node is at an end.",
+   "Forgetting to change the size."
+  ],
+  "hint": "Which pointers in the list refer to the node that you remove?",
+  "explain": "The next pointer of the node before, or <code>first</code> if there is none. The prev pointer of the node after, or <code>last</code> if there is none. Handling these two sides separately covers all four cases. Save the neighbours before deleting the node, lower n, and return an iterator to the next node.",
+  "concept": "Doubly linked lists and iterators"
+ },
+ "functor-count": {
+  "traps": [
+   "Leaving out <code>const</code> on <code>operator()</code>. It can then not be called on a const functor.",
+   "Calling <code>p(b)</code> instead of <code>p(*b)</code>. The predicate needs the element, not the iterator."
+  ],
+  "hint": "The threshold isn't known until run time. Where can it be stored?",
+  "explain": "GreaterThan is a class whose objects store the threshold. <code>operator()</code> lets you use such an object like a function. <code>count_if_my</code> calls <code>p(*b)</code> for each element. It doesn't care whether p is a functor, a function pointer or a lambda, because Pred is a template parameter.",
+  "concept": "Functors and function templates"
+ },
+ "comparator": {
+  "traps": [
+   "Using <code>&lt;=</code>. Then a comes before itself, and <code>std::sort</code> has undefined behavior.",
+   "Writing <code>a.age &lt; b.age || a.name &lt; b.name</code>. The names would decide even if the ages differ."
+  ],
+  "hint": "When do you need to look at the names?",
+  "explain": "Compare ages first. If they differ, they decide the order. Only for equal ages compare the names. The comparator returns true only when a must come before b, so for two equal people it returns false in both directions. <code>std::sort</code> needs this rule. <code>ByAgeThenName()</code> creates the functor object.",
+  "concept": "Comparators"
+ },
+ "tail-fact": {
+  "traps": [
+   "Writing <code>return n * fact(n - 1)</code>. The multiplication happens after the call, so it isn't tail recursion.",
+   "Starting the accumulator for the product at 0. The result would always be 0."
+  ],
+  "hint": "Can you do the multiplication before the recursive call instead of after it?",
+  "explain": "<code>acc</code> holds the result so far. <code>fact(4)</code> becomes <code>fact(3, 4)</code>, <code>fact(2, 12)</code>, <code>fact(1, 24)</code>, and the answer is already there. Nothing is left to do after the call returns, so it is a tail call. A compiler that optimizes can reuse one frame for all of them.",
+  "concept": "Tail recursion with an accumulator"
+ },
+ "subsets": {
+  "traps": [
+   "Forgetting <code>pop_back</code>. Elements from one branch would appear in others.",
+   "Passing <code>cur</code> by value and also popping. One of the two is enough."
+  ],
+  "hint": "For one element there are two choices. Which one does the required order put first?",
+  "explain": "<code>go</code> decides about element i and then calls itself for the next one. First it leaves the element out, then it adds it, so the subsets without it come first. After the second call, <code>pop_back</code> restores <code>cur</code> for the caller. When every element is decided, <code>cur</code> is copied into the result. n elements give 2ⁿ subsets.",
+  "concept": "Recursion with backtracking"
+ },
+ "hanoi": {
+  "traps": [
+   "Using the same <code>from</code> and <code>to</code> in the recursive calls. The first call goes to the spare peg, and the second one starts there.",
+   "Leaving out the base case n = 0."
+  ],
+  "hint": "The largest disk can move only when all the others are out of the way. Where must they be?",
+  "explain": "Move the n − 1 smaller disks to the spare peg, move the largest disk, and then move the smaller ones onto it. The pegs are 1, 2 and 3, and their sum is 6, so the spare peg is <code>6 - from - to</code>. The number of moves is 2ⁿ − 1.",
+  "concept": "Recursion with several calls"
+ },
+ "change": {
+  "traps": [
+   "Leaving out the check for a negative amount. The first call would then subtract the coin forever.",
+   "Going to <code>k + 1</code> in the first case. Each coin could then be used only once."
+  ],
+  "hint": "Look at one kind of coin. Either you use it at least once, or never again.",
+  "explain": "The two cases don't overlap and together cover everything, so the counts are added. In the first case, the amount gets smaller and the same coin stays available. In the second case, continue with the next kind. Since coins are used in a fixed order, 1 + 2 and 2 + 1 are counted once. The amount 0 can be made in one way, with no coins.",
+  "concept": "Tree recursion"
+ },
+ "tree-basics": {
+  "traps": [
+   "Going only to one side in <code>contains</code>. That is correct only for a BST.",
+   "Calling <code>height</code> again for each comparison. Saving the two results avoids a lot of repeated work."
+  ],
+  "hint": "What is the answer for an empty tree? How do you combine the answers of two subtrees?",
+  "explain": "All three functions follow the shape of the tree. The size is 1 plus both sizes. The height is 1 plus the larger height. A value is contained if it is in this node or in one of the subtrees. The tree isn't sorted, so <code>contains</code> may have to search both sides.",
+  "concept": "Structural recursion on trees"
+ },
+ "bst-valid": {
+  "traps": [
+   "Comparing only with the children, which misses deeper violations.",
+   "Using <code>INT_MIN</code> and <code>INT_MAX</code> as the first limits together with <code>&lt;=</code>. Nodes with these values would be rejected.",
+   "Allowing equal values. Duplicates aren't permitted here."
+  ],
+  "hint": "Is it enough to compare each node with its two children?",
+  "explain": "No. A value deep in the left subtree must also be smaller than the root. So pass down the limits set by the nodes above. On the left, the current value becomes the upper limit. On the right, it becomes the lower limit. A null pointer means that there is no limit on that side.",
+  "concept": "The sorting invariant of a BST"
+ },
+ "bst-mgt": {
+  "traps": [
+   "Returning the first node that is greater than x. A smaller suitable value may be on its left.",
+   "Searching both subtrees, which takes O(n) time."
+  ],
+  "hint": "If this node's value is at most x, where can the answer be?",
+  "explain": "Then everything on the left is too small as well, so go right. Otherwise this node is a possible answer, but a smaller one may be in its left subtree. If the search on the left finds something, that is better. If not, this node is the answer. Each step goes one level down, so the time is O(height).",
+  "concept": "Searching in a BST"
+ },
+ "bst-inorder": {
+  "traps": [
+   "Passing the vector by value. Each call would then add to its own copy.",
+   "Changing the order of the recursive calls. Left comes before right in all three."
+  ],
+  "hint": "The two recursive calls are the same in all three. Where does the <code>push_back</code> go?",
+  "explain": "In-order puts the node between its subtrees, pre-order before them and post-order after them. The vector is passed by reference, so all the calls append to the same one. For a BST, in-order gives the sorted values. Post-order is the order for deleting a tree, because children come before their parent.",
+  "concept": "Tree traversals"
+ },
+ "lca": {
+  "traps": [
+   "Forgetting that a node counts as its own ancestor. If a is the node's value, the search stops there.",
+   "Assuming a &lt; b. The conditions compare both with the node, so the order doesn't matter."
+  ],
+  "hint": "When are a and b still on the same side of a node?",
+  "explain": "If both are smaller than the node, both are in the left subtree, so go left. If both are larger, go right. Otherwise they are on different sides, or one of them is this node. No deeper node can have both below it, so this one is the answer. The loop follows one path, so it takes O(height) time.",
+  "concept": "Using the order in a BST"
+ },
+ "word-freq": {
+  "traps": [
+   "Using <code>&gt;=</code>, which returns the alphabetically last word in a tie.",
+   "Looping by value with <code>for (auto kv : counts)</code>. It works, but it copies every entry."
+  ],
+  "hint": "After counting, in which order does a loop visit the map?",
+  "explain": "<code>in &gt;&gt; w</code> skips all whitespace and gives one word at a time. <code>++counts[w]</code> creates a missing entry with 0 and then increases it. The loop visits the words alphabetically, and <code>&gt;</code> replaces the best only for a strictly higher count, so the alphabetically first word wins a tie.",
+  "concept": "Counting with std::map"
+ },
+ "two-sum-map": {
+  "traps": [
+   "Using <code>seen[target - v[i]]</code> for the lookup. It inserts the missing key with index 0, which looks like a real result.",
+   "Inserting before looking up."
+  ],
+  "hint": "For the value v[i], which value would you need to have seen before?",
+  "explain": "You need <code>target - v[i]</code>. The map stores each earlier value with its index, so one lookup answers the question. The lookup comes before the insertion, so an element can't be paired with itself. The earlier index goes first in the result. Each of the n steps takes O(log n) time.",
+  "concept": "Looking things up in a map with find"
+ },
+ "exceptions": {
+  "traps": [
+   "Returning a special value such as −1 for an error. It can be confused with a real result.",
+   "Writing <code>throw new ParseError(...)</code>. That throws a pointer, and <code>catch (const ParseError &amp;)</code> doesn't catch it."
+  ],
+  "hint": "Which function knows what to do about a bad digit?",
+  "explain": "<code>parse_digit</code> notices the problem but can't solve it, so it throws. <code>parse_number</code> doesn't handle it, and the exception passes through automatically. <code>safe_parse</code> knows the fallback, so it catches. Catching by <code>const &amp;</code> avoids a copy and doesn't slice derived exceptions. In <code>parse_number</code>, each new digit shifts the earlier ones by a factor of 10.",
+  "concept": "Throwing and catching exceptions"
+ },
+ "1.0": {
+  "wrong": {
+   "1": "The two names are swapped. It would try to compile the executable and overwrite your source file.",
+   "2": "<code>./</code> runs a program. A .cpp file is text and has to be compiled first.",
+   "3": "Header files don't go on the command line, and there is no source file here."
+  },
+  "hint": "Which file do you write, and which one does the compiler produce?",
+  "explain": "<code>g++</code> gets the source file <code>hello.cpp</code>. The name after <code>-o</code> is the output, <code>hello.exe</code>. <code>--std=c++17</code> selects the version of C++. After that, <code>./hello.exe</code> runs the program.",
+  "concept": "Compiling a program"
+ },
+ "1.1": {
+  "traps": [
+   "Writing <code>y=20</code>. An assignment copies the value at that moment and creates no link.",
+   "Leaving out the <code>!</code> or changing the spacing. The output is compared exactly."
+  ],
+  "hint": "After <code>y = x</code>, is there any connection between x and y?",
+  "explain": "x starts as 15. <code>y = x</code> copies 15 into y. After that, the two variables are independent, so <code>x = 20</code> leaves y at 15. The text in quotation marks is printed exactly as written.",
+  "concept": "Assignment copies values"
+ },
+ "1.2": {
+  "wrong": {
+   "0": "Warnings are for code that is legal but suspicious. This isn't legal.",
+   "2": "It never gets as far as running.",
+   "3": "The compiler never repairs your code."
+  },
+  "hint": "Can the compiler produce a program when it doesn't understand the text?",
+  "explain": "A missing semicolon breaks the grammar of C++. The compiler reports an error and stops, so no new <code>hello.exe</code> is created. The message often points at the line after the missing semicolon, because that is where the problem is noticed.",
+  "concept": "Syntax errors"
+ },
+ "1.3": {
+  "traps": [
+   "Marking line 7 or 13. The x in main is a separate variable, and it is in scope there.",
+   "Marking line 14. <code>a</code> is still inside its block."
+  ],
+  "hint": "For each variable, find the braces in which it was declared.",
+  "explain": "A variable exists from its declaration to the closing brace of its block. <code>result</code> belongs to <code>add</code>, so line 10 in main doesn't know it. <code>a</code> belongs to the if block, so it is unknown on line 16. Line 13 is fine, because an inner block can use the variables of the outer one.",
+  "concept": "Scope"
+ },
+ "1.4": {
+  "wrong": {
+   "0": "int times int is fine. The result is simply not used.",
+   "1": "Comparing two ints gives a bool.",
+   "2": "<code>+</code> joins two strings."
+  },
+  "hint": "What types are on the two sides of each operator?",
+  "explain": "Every expression has a type that is known at compile time. An int can be multiplied and compared, and two strings can be joined with <code>+</code>. For <code>string * int</code> no operator exists. A string literal can't be converted to an int.",
+  "concept": "Static types"
+ },
+ "1.5": {
+  "traps": [
+   "Rounding 3.7 to 4 or −3.7 to −4. The conversion cuts off and doesn't round.",
+   "Taking negative numbers as false."
+  ],
+  "hint": "What does an int do with the part after the decimal point? Which numbers count as false?",
+  "explain": "double to int cuts off the decimal part, so 3.7 gives 3 and −3.7 gives −3. int to double keeps the value. For bool, only zero is false. Every other number is true, including −1 and 4.2.",
+  "concept": "Implicit conversions"
+ },
+ "1.6": {
+  "wrong": {
+   "0": "This would be right if <code>result</code> were a double.",
+   "2": "y is larger than x, so <code>result</code> is changed to y.",
+   "3": "Converting a double to an int is allowed implicitly, so it compiles."
+  },
+  "hint": "The parameters are doubles. What is the type of <code>result</code>?",
+  "explain": "<code>result</code> is an int. <code>result = y</code> turns 7.4 into 7, and the decimal part is lost. The return type is double, so 7 becomes 7.0, but this can't bring back .4. <code>cout</code> prints 7.0 as <code>7</code>.",
+  "concept": "Loss of precision in conversions"
+ },
+ "1.7": {
+  "wrong": {
+   "0": "The language doesn't require an error. With <code>-Wall -Werror</code>, you may still get one from the warning.",
+   "2": "0 is common by accident, but it isn't guaranteed.",
+   "3": "Using a name before its declaration is a compile error, so the program never runs."
+  },
+  "hint": "Is it a problem of the compiler or of the running program?",
+  "explain": "The declaration <code>int x;</code> is legal and gives x no value. The program compiles, but reading x is undefined behavior. It may print 0, a strange number or something else, and it may change from run to run.",
+  "concept": "Undefined behavior"
+ },
+ "1.8": {
+  "wrong": {
+   "0": "This is an implicit conversion. A reader can't tell whether you meant it.",
+   "1": "This is a C-style cast. It allows almost anything, including dangerous conversions.",
+   "3": "This isn't valid C++."
+  },
+  "hint": "Which one is easy to see in the code and is checked by the compiler?",
+  "explain": "<code>static_cast&lt;int&gt;(value)</code> says clearly that the conversion is intended. The compiler allows it only between types where it makes sense. It is also easy to search for.",
+  "concept": "static_cast"
+ },
+ "1.9": {
+  "wrong": {
+   "1": "Changing generated code afterwards doesn't make it your own work.",
+   "3": "Test cases are part of the graded work, so a finished list isn't allowed."
+  },
+  "hint": "Would you be allowed to do the same thing with a classmate?",
+  "explain": "The rule is that AI may help where another person may help. Explaining an error, collecting ideas for edge cases and practising a concept help you understand. Code or lists of test cases that you hand in must be your own.",
+  "concept": "Course policy on generative AI"
+ },
+ "1.10": {
+  "traps": [
+   "Swapping the two numbers."
+  ],
+  "hint": "There are two separate minimums. The one for exams is higher.",
+  "explain": "You need a project average of at least 60% and an exam average of at least 65%. Both must be met, so good projects can't make up for exams below the limit. Check the current syllabus, because such numbers can change between terms.",
+  "concept": "Course grading policy"
+ },
+ "1.11": {
+  "traps": [
+   "Adding a <code>static_cast&lt;double&gt;</code> in the return line. The decimal part has already been lost by then.",
+   "Changing the return type to int, which makes the problem worse."
+  ],
+  "hint": "Which variable can't hold 7.4?",
+  "explain": "Only the type of <code>result</code> is wrong. As an int, it cuts off the decimal part in both assignments. With <code>double result</code>, nothing is lost. The parameters and the return type were already right.",
+  "concept": "Choosing the right type"
+ },
+ "2.0": {
+  "wrong": {
+   "3": "This one compiles. int converts to double without loss, and the result is a double."
+  },
+  "hint": "What types does the function expect, and what type does it return?",
+  "explain": "The function takes two doubles and returns a double. Returning a string literal, storing the result in a string, or passing a string literal are three type errors. In the last line, the ints 3 and 4 are converted to double, which is allowed.",
+  "concept": "Type checking of function calls"
+ },
+ "2.1": {
+  "traps": [
+   "Counting from 1. The first character has index 0.",
+   "Answering 6 for the size. The space at the end counts too."
+  ],
+  "hint": "Count the characters of <code>\"make a \"</code>, including the spaces.",
+  "explain": "\"make a \" has 7 characters, because both spaces count. str3 is \"make a wish\", in which index 7 is <code>w</code>. First that <code>w</code> is copied to index 0, giving \"wake a wish\". Then index 7 becomes <code>f</code>, giving \"wake a fish\".",
+  "concept": "Strings and indexing"
+ },
+ "2.2": {
+  "wrong": {
+   "0": "That is the result of <code>vector&lt;int&gt; v{3, 42}</code>.",
+   "2": "That is the result of <code>vector&lt;int&gt; v(3)</code>.",
+   "3": "The first number is the count and the second is the value."
+  },
+  "hint": "With round brackets, what do the two numbers mean?",
+  "explain": "<code>vector&lt;int&gt; v(3, 42)</code> uses the constructor (count, value), so it makes 3 elements with the value 42. With braces, <code>{3, 42}</code> would be a list of the two elements 3 and 42.",
+  "concept": "Vector constructors"
+ },
+ "2.3": {
+  "wrong": {
+   "0": "<code>[]</code> doesn't check anything.",
+   "2": "Neither of them changes the size. Use <code>push_back</code> to add an element.",
+   "3": "It is the other way round."
+  },
+  "hint": "Which indices exist in a vector with 4 elements? Which of the two ways checks?",
+  "explain": "The valid indices are 0 to 3. <code>v[4]</code> isn't checked, so it writes past the end, which is undefined behavior. <code>v.at(4)</code> checks the index and throws <code>std::out_of_range</code>.",
+  "concept": "Bounds checking in vectors"
+ },
+ "2.4": {
+  "traps": [
+   "Removing the 1 at point B. <code>pop_back</code> works at the end, not at the front."
+  ],
+  "hint": "Which end do <code>push_back</code> and <code>pop_back</code> work on?",
+  "explain": "Three calls to <code>push_back</code> give 1, 2, 3. <code>pop_back</code> removes the last element, leaving 1, 2. <code>clear</code> removes everything, so the size is 0.",
+  "concept": "Changing the size of a vector"
+ },
+ "2.5": {
+  "traps": [
+   "Including 5. The condition is <code>x &lt; 5</code>.",
+   "Starting at 1."
+  ],
+  "hint": "What is the last value of x for which the condition is true?",
+  "explain": "x takes the values 0 to 4. Each pass prints the number, a space, <code>a</code> and another space. When x is 5, the condition is false and the loop ends. Then <code>done!</code> is printed on the same line, because there was no newline before it.",
+  "concept": "for loops"
+ },
+ "2.6": {
+  "traps": [
+   "Marking line 8. It is correct as soon as <code>sum</code> and <code>i</code> are."
+  ],
+  "hint": "Check the type of the sum, the start value of i and the last index.",
+  "explain": "On line 4, <code>sum</code> is an int, so the decimal parts of 3.5 and 6.5 are lost. On line 6, <code>i</code> has no start value, and <code>&lt;=</code> lets i reach <code>v.size()</code>, which is one past the last element. The corrected line is <code>for (size_t i = 0; i &lt; v.size(); ++i)</code>.",
+  "concept": "Accumulators and loop bounds"
+ },
+ "2.7": {
+  "traps": [
+   "Marking line 7. The comparison itself is right."
+  ],
+  "hint": "What does the program print if all the values are greater than 0? And which <code>min</code> does line 8 change?",
+  "explain": "With <code>min = 0</code>, no positive value is ever smaller, so the answer is wrong. Start with <code>v[0]</code>. On line 8, <code>double min = v[i];</code> declares a new variable, which disappears at the closing brace. Without the word <code>double</code>, the outer one would be updated.",
+  "concept": "Best-so-far loops and shadowing"
+ },
+ "2.8": {
+  "wrong": {
+   "1": "An index should be an integer.",
+   "2": "An int works as an index. The warning is about the comparison.",
+   "3": "Both forms do the same thing here."
+  },
+  "hint": "What type does <code>v.size()</code> return?",
+  "explain": "It returns <code>size_t</code>, an unsigned type, while i is signed. In a comparison, the signed value is converted to unsigned, so a negative number would become a huge one. That is why the compiler warns. Here i is never negative, but with <code>-Werror</code> the warning still stops the build.",
+  "concept": "Signed and unsigned comparisons"
+ },
+ "2.9": {
+  "wrong": {
+   "0": "This would be right if braces enclosed both lines.",
+   "2": "The code is legal. With <code>-Wall</code>, g++ may warn about the misleading indentation.",
+   "3": "Every step is well defined."
+  },
+  "hint": "Without braces, how many statements belong to the <code>if</code>?",
+  "explain": "Only the next statement, the <code>cout</code>, belongs to the <code>if</code>. <code>x = -x;</code> always runs, although it is indented. For 5 the condition is false, nothing is printed, and x becomes −5.",
+  "concept": "if without braces"
+ },
+ "2.10": {
+  "wrong": {
+   "1": "If the vector contains no 0, <code>v[i]</code> is read past the end before the check."
+  },
+  "hint": "What does <code>v[i]</code> do when i equals <code>v.size()</code>?",
+  "explain": "<code>&amp;&amp;</code> evaluates the left side first. If it is false, the right side isn't evaluated at all. With the bounds check on the left, <code>v[i]</code> is read only when i is valid.",
+  "concept": "Short-circuit evaluation"
+ },
+ "2.11": {
+  "traps": [
+   "Adding 4 for the last element. The loop has ended by then.",
+   "Stopping at −1. <code>continue</code> skips only one pass."
+  ],
+  "hint": "What do <code>break</code> and <code>continue</code> do to the rest of the loop?",
+  "explain": "4 gives 2. −1 is skipped by <code>continue</code>, and the loop goes on with 9, which gives 3. At 0, <code>break</code> ends the whole loop, so 16 is never reached.",
+  "concept": "break and continue"
+ },
+ "2.12": {
+  "traps": [
+   "Starting the minimum at 0, which is wrong when all the values are positive.",
+   "Using <code>int sum</code>, which loses the decimal parts."
+  ],
+  "hint": "What should each result be before you look at the first element?",
+  "explain": "For the sum, start at 0 and add each element. The variable must be a double. For the minimum, start with the first element and replace it by every smaller one. This is allowed because the vector isn't empty. The vector is passed by <code>const &amp;</code>, so it isn't copied.",
+  "concept": "Accumulator loops"
+ },
+ "3.0": {
+  "wrong": {
+   "0": "This is the wrong way round.",
+   "2": "Names are part of the interface, but they aren't the difference.",
+   "3": "Tests check an implementation against its interface."
+  },
+  "hint": "Which of the two does a user of the function have to know?",
+  "explain": "The interface says what a function does and how to call it. The implementation is the code that does it. If users depend only on the interface, the implementation can be changed without breaking their code.",
+  "concept": "Interface and implementation"
+ },
+ "3.1": {
+  "wrong": {
+   "0": "The linker isn't reached, because compiling already fails.",
+   "2": "The compiler doesn't look ahead.",
+   "3": "The program is never built."
+  },
+  "hint": "In which direction does the compiler read a file?",
+  "explain": "It reads from top to bottom. When it reaches the call in main, the name <code>mean</code> is unknown, so it reports an error. A prototype above main tells it the name and the types. The definition may come later.",
+  "concept": "Function prototypes"
+ },
+ "3.2": {
+  "wrong": {
+   "1": "A linker error needs a declaration for the call. Here there is none.",
+   "2": "No program is created.",
+   "3": "The compiler doesn't correct spelling."
+  },
+  "hint": "Each .cpp file is compiled on its own. What does main.cpp know about <code>mean</code>?",
+  "explain": "main.cpp sees only the header, which declares <code>meal</code>. The name <code>mean</code> isn't declared, so compiling main.cpp fails. The linker would be the next step, but it isn't reached.",
+  "concept": "Compile errors in several files"
+ },
+ "3.3": {
+  "wrong": {
+   "0": "The declaration in the header is all that main.cpp needs.",
+   "2": "No executable is created.",
+   "3": "A <code>vector&lt;double&gt;</code> isn't converted to a <code>vector&lt;int&gt;</code>, and the linker needs an exact match."
+  },
+  "hint": "Is the declared function the same as the defined one?",
+  "explain": "main.cpp compiles, because the header declares <code>mean(vector&lt;double&gt;)</code>. stats.cpp compiles too, but it defines a different function, <code>mean(vector&lt;int&gt;)</code>. The linker looks for the declared one and doesn't find it, so it reports an undefined reference.",
+  "concept": "Linker errors"
+ },
+ "3.4": {
+  "wrong": {
+   "2": "<code>stats.hpp</code> doesn't belong in the command, and <code>library.cpp</code> is missing.",
+   "3": "Two files have a main, so the linker reports a multiple definition."
+  },
+  "hint": "Which files contain a main? Which files never go into the command?",
+  "explain": "A program needs exactly one main and all the .cpp files it uses. The first command builds the program and the second one builds the tests. Headers are included by the .cpp files and aren't listed.",
+  "concept": "Building a program from several files"
+ },
+ "3.5": {
+  "wrong": {
+   "0": "That is done by the targets for building.",
+   "2": "That is <code>make test</code>.",
+   "3": "The rule lists only generated files, never .cpp files."
+  },
+  "hint": "What do you want to remove before building everything again?",
+  "explain": "<code>make clean</code> deletes files that can be created again, such as executables and output files. The source files stay.",
+  "concept": "Makefiles"
+ },
+ "3.6": {
+  "traps": [
+   "Putting the return value under MODIFIES. It belongs to EFFECTS."
+  ],
+  "hint": "The three letters of RME stand in the order: before the call, what changes, what it does.",
+  "explain": "REQUIRES lists what the caller must make sure of. MODIFIES lists objects that the function may change, such as a parameter passed by reference or <code>cout</code>. EFFECTS says what the function does and returns.",
+  "concept": "RME comments"
+ },
+ "3.7": {
+  "wrong": {
+   "0": "A complete function accepts all inputs of its parameter types.",
+   "2": "Pure usually means having no side effects.",
+   "3": "Abstract isn't used for this. It appears later for classes."
+  },
+  "hint": "Does the function work for every possible input of its types?",
+  "explain": "A function with a REQUIRES clause works only for a part of the possible inputs, so it is called partial. A function without requirements is complete.",
+  "concept": "Partial and complete functions"
+ },
+ "3.8": {
+  "wrong": {
+   "0": "The interface rules this case out, so extra handling only hides the error.",
+   "2": "0 looks like a real median, and the error would show up much later or never.",
+   "3": "Continuing means calculating with a value that doesn't exist."
+  },
+  "hint": "The caller has broken the rules. Should that stay hidden or be noticed?",
+  "explain": "An empty vector breaks the REQUIRES clause, so no answer would be right. <code>assert</code> stops the program at once and shows the line, so the mistake in the caller is found early.",
+  "concept": "assert and REQUIRES"
+ },
+ "3.9": {
+  "wrong": {
+   "0": "A string literal isn't a <code>vector&lt;double&gt;</code>, so it doesn't compile.",
+   "1": "An empty vector breaks REQUIRES. The result isn't defined, so it can't be tested."
+  },
+  "hint": "For each test, check the types first and then the REQUIRES clause.",
+  "explain": "A valid test passes a non-empty vector of doubles. <code>{1, 2, 3, 2}</code> is a normal case, <code>{3}</code> is the smallest allowed input, and <code>{1, 2, 1, 2}</code> is a tie. The last one expects 1, because the smaller value should win.",
+  "concept": "Valid test cases"
+ },
+ "3.10": {
+  "traps": [
+   "Confusing regression with system tests. Regression is about when you run them, not about how much they cover."
+  ],
+  "hint": "Small, whole, again: match these three words.",
+  "explain": "Unit tests check one function alone, so an error is easy to find. System tests check the whole program with real input. Regression tests are run again after every change to see whether something that worked is now broken.",
+  "concept": "Kinds of tests"
+ },
+ "3.11": {
+  "traps": [
+   "Adding in an int variable, which loses the decimal parts.",
+   "Forgetting to sort in <code>median</code>.",
+   "Asserting only after <code>v[0]</code> has been read."
+  ],
+  "hint": "Check REQUIRES first. Then, what must be done with the values before you can find the middle?",
+  "explain": "Both functions begin with <code>assert(!v.empty())</code>. The mean adds the values as doubles and divides by the size. The median sorts its own copy. For an odd size it takes the middle, and for an even one the mean of the two middle values.",
+  "concept": "Implementing an interface"
+ },
+ "4.0": {
+  "wrong": {
+   "0": "x has no defined value. Reading it is undefined behavior.",
+   "1": "The same applies to the double y."
+  },
+  "hint": "Which of these types run a constructor?",
+  "explain": "<code>vector</code> and <code>string</code> are class types. Their default constructors make them empty. <code>int</code> and <code>double</code> are simple types. Without an initial value, they contain whatever was in memory.",
+  "concept": "Default initialization"
+ },
+ "4.1": {
+  "traps": [
+   "Answering 0.5 for <code>1 / 2</code>. Both operands are ints.",
+   "Mixing up <code>/</code> and <code>%</code>. <code>7 % 3</code> is what is left over, 1."
+  ],
+  "hint": "Are both operands ints? If so, the result is an int too.",
+  "explain": "<code>11 / 4</code> is 2, because the decimal part is cut off, and <code>11 % 4</code> is the remainder, 3. If one operand is a double, the other is converted, so <code>1.0 / 2</code> is 0.5. But <code>1 / 2</code> is 0.",
+  "concept": "Integer division and remainder"
+ },
+ "4.2": {
+  "traps": [
+   "Dividing by H. The length of a row is the width.",
+   "Writing <code>current + 1 % N</code>. <code>%</code> is evaluated before <code>+</code>, so the brackets are needed."
+  ],
+  "hint": "How many complete rows of 5 fit into 13, and how many cells are left?",
+  "explain": "Each row has W cells, so <code>index / W</code> is the number of complete rows before the cell, and <code>index % W</code> is the position in its row. For 13, this gives row 2 and column 3. <code>(current + 1) % N</code> goes to the next player, and N becomes 0.",
+  "concept": "Modular arithmetic"
+ },
+ "4.3": {
+  "wrong": {
+   "0": "This is true in mathematics, but not for the stored numbers.",
+   "2": "Comparing doubles with <code>==</code> is allowed.",
+   "3": "The result is well defined, only surprising."
+  },
+  "hint": "Can 0.1 be stored exactly in binary?",
+  "explain": "No. 0.1, 0.2 and 0.3 are all stored with a tiny error. The errors in 0.1 + 0.2 don't add up to the same as the error in 0.3, so the two values differ slightly and <code>==</code> is false. Compare with a small tolerance instead, for example <code>std::abs(a - b) &lt; 1e-9</code>.",
+  "concept": "Floating-point numbers"
+ },
+ "4.4": {
+  "wrong": {
+   "0": "This is the mathematical meaning, but C++ evaluates it differently.",
+   "2": "It is legal, though compilers often warn about it.",
+   "3": "All the steps are well defined."
+  },
+  "hint": "Evaluate from left to right. What type does <code>3 &lt; x</code> have?",
+  "explain": "<code>(3 &lt; x)</code> is true. In the second comparison, true is converted to 1, and <code>1 &lt; 7</code> is true. The value of x no longer matters there. To test a range, write <code>3 &lt; x &amp;&amp; x &lt; 7</code>.",
+  "concept": "Chained comparisons"
+ },
+ "4.5": {
+  "traps": [
+   "Giving y the value 20. y doesn't follow later changes of x."
+  ],
+  "hint": "What exactly does <code>y = x</code> copy?",
+  "explain": "It copies the value 15 at that moment. x and y stay two separate objects. When x becomes 20, y keeps 15.",
+  "concept": "Value semantics"
+ },
+ "4.6": {
+  "traps": [
+   "Thinking that <code>b = x</code> makes b refer to x. A reference always stays with the object it was given at the start."
+  ],
+  "hint": "Replace a by x and b by y everywhere, and trace again.",
+  "explain": "a is another name for x, and b for y. <code>a = 10</code> sets x to 10, so 10 is printed twice. <code>b = x</code> means <code>y = x</code>, so y becomes 10. <code>x = a</code> changes nothing.",
+  "concept": "References"
+ },
+ "4.7": {
+  "traps": [
+   "Giving ptr the value 0x2710. It was changed to the address of y.",
+   "Confusing <code>ptr</code> with <code>&amp;ptr</code>."
+  ],
+  "hint": "Keep apart: ptr is an address, <code>*ptr</code> is the object there, and <code>&amp;ptr</code> is where ptr itself is stored.",
+  "explain": "<code>x = 2</code> and then <code>*ptr = 3</code> leave x at 3. Then ptr gets the address of y, and <code>*ptr = 4</code> changes y. So ptr is 0x2714 and <code>*ptr</code> is 4. ptr itself is stored at 0x2718. <code>*&amp;x</code> is x, and <code>&amp;*ptr</code> is ptr.",
+  "concept": "Addresses and dereferencing"
+ },
+ "4.8": {
+  "wrong": {
+   "0": "The first write through ptr does change x.",
+   "2": "The last write changes y.",
+   "3": "When −42 is written, ptr no longer points to x."
+  },
+  "hint": "Which assignments change the pointer, and which change what it points to?",
+  "explain": "<code>*ptr = 100</code> writes to x, because ptr points there. <code>ptr = &amp;y</code> changes only the pointer. <code>*ptr = -42</code> then writes to y. x stays 100.",
+  "concept": "Writing through a pointer"
+ },
+ "4.9": {
+  "wrong": {
+   "1": "<code>&amp;y</code> is a <code>double *</code>. An <code>int *</code> can't hold it, because the int would be read from the wrong kind of object."
+  },
+  "hint": "Which type does the address of each variable have?",
+  "explain": "The address of a double is a <code>double *</code>, and the address of an int is an <code>int *</code>. ptr1 is an <code>int *</code>, so its own address is an <code>int **</code>. ptr1 can also be copied to another <code>int *</code>.",
+  "concept": "Pointer types"
+ },
+ "4.10": {
+  "wrong": {
+   "3": "A literal is only a value.",
+   "4": "The sum is a new value. Only x itself has an address.",
+   "5": "<code>sqrt</code> returns its result by value."
+  },
+  "hint": "Could you put <code>&amp;</code> in front of it?",
+  "explain": "x, <code>*ptr</code> and <code>v[2]</code> are objects that stay in memory, so they have an address. A literal, the result of a calculation, and a returned double are temporary values without a name.",
+  "concept": "lvalues and rvalues"
+ },
+ "4.11": {
+  "traps": [
+   "Writing <code>current + 1 % n</code> without brackets.",
+   "Returning <code>current + 1</code> without wrapping around."
+  ],
+  "hint": "Which operation counts complete rows, and which gives the rest?",
+  "explain": "<code>index / width</code> counts the complete rows before the cell. <code>index % width</code> is the position in that row. For the next player, add 1 and then take the remainder by n, so that n − 1 leads to 0.",
+  "concept": "Modular arithmetic"
+ },
+ "4.12": {
+  "traps": [
+   "Comparing <code>a &gt; b</code>, which compares addresses.",
+   "Returning the address of a local copy, which would be dangling."
+  ],
+  "hint": "Compare the values, but what do you return?",
+  "explain": "<code>*a</code> and <code>*b</code> are the ints. <code>a</code> and <code>b</code> are their addresses. If <code>*b</code> is larger, return b, and otherwise a. On a tie, <code>*b &gt; *a</code> is false, so the first one is returned. The result points at a variable of the caller, so it stays valid.",
+  "concept": "Returning pointers"
+ },
+ "5.0": {
+  "traps": [
+   "Adding three frames of min. Each is removed before the next one is created.",
+   "Forgetting that parameters take space too."
+  ],
+  "hint": "Add up the ints in each frame. How many frames exist at the same time at most?",
+  "explain": "main has 3 ints (12 bytes). minOf3 has 3 parameters and 2 local variables (20 bytes). min has 2 parameters (8 bytes). At the deepest moment, all three are on the stack: 12 + 20 + 8 = 40 bytes. min is called three times, but never at the same time.",
+  "concept": "The call stack"
+ },
+ "5.1": {
+  "wrong": {
+   "0": "This would be the output if the function really swapped a and b.",
+   "2": "Nothing here is invalid, so there is no crash.",
+   "3": "a and b start as 3 and 7, so that is what is printed first."
+  },
+  "hint": "Does <code>swap</code> work with a and b or with copies?",
+  "explain": "The parameters are passed by value, so x and y are copies. They are swapped and then disappear. a and b don't change. Neither print ends with a newline, so <code>3, 7</code> is followed directly by <code>3, 7</code>.",
+  "concept": "Pass by value"
+ },
+ "5.2": {
+  "traps": [
+   "Changing a. It holds the smaller value.",
+   "Thinking that a copy is returned. The <code>&amp;</code> in the return type makes it the variable itself."
+  ],
+  "hint": "Which variable does the call return, and as what?",
+  "explain": "y is larger, and y is another name for b. The function returns a reference, so the call itself stands for b. Assigning 10 to it changes b. a isn't touched.",
+  "concept": "Return by reference"
+ },
+ "5.3": {
+  "traps": [
+   "Stopping at 2 because the parameter is a copy. Only the address is copied, and it still leads to z."
+  ],
+  "hint": "How many times is 1 added to z?",
+  "explain": "z starts at 1. <code>*ptr += 1</code> makes it 2. <code>addOne(&amp;z)</code> makes it 3, and <code>addOne(ptr)</code> makes it 4. <code>&amp;z</code> and <code>ptr</code> are the same address, so every step changes z.",
+  "concept": "Pass by pointer"
+ },
+ "5.4": {
+  "wrong": {
+   "0": "That is pass by value.",
+   "2": "The variable stays where it is.",
+   "3": "References use the same stack as everything else."
+  },
+  "hint": "What small piece of information is enough to reach the caller's object?",
+  "explain": "Its address. The compiler usually passes a reference as a pointer and dereferences it automatically. That is why passing a large object by reference is cheap.",
+  "concept": "References and pointers"
+ },
+ "5.5": {
+  "wrong": {
+   "2": "Local pointers aren't set to null automatically.",
+   "4": "No object has address 0, and that is why it can mean \"nothing\"."
+  },
+  "hint": "What does a pointer contain if you give it no value?",
+  "explain": "<code>nullptr</code> is the special value for \"points to nothing\", drawn as address 0x0. Dereferencing it is undefined behavior and usually crashes. A pointer without a start value contains a random address, and using it is undefined behavior as well.",
+  "concept": "Null and uninitialized pointers"
+ },
+ "5.6": {
+  "traps": [
+   "Writing \"global\" or \"local\". These words describe scope, not storage duration."
+  ],
+  "hint": "Who decides when the object dies: the whole program, the block, or you?",
+  "explain": "Static objects live for the whole program. Automatic objects live until the end of their block. Dynamic objects are created with <code>new</code> and live until you call <code>delete</code>.",
+  "concept": "Storage duration"
+ },
+ "5.7": {
+  "wrong": {
+   "0": "a is 10, but ptr points to the copy, not to a.",
+   "1": "42 often appears, because the new frame uses the same memory. It isn't guaranteed.",
+   "2": "5 is the smaller value, and its address wasn't returned."
+  },
+  "hint": "To which objects do <code>&amp;x</code> and <code>&amp;y</code> belong, and how long do they live?",
+  "explain": "x and y are the parameters of <code>selectLargest</code>, so they are copies in its frame. When the function returns, they are gone, and ptr is a dangling pointer. The call to <code>printAnInt</code> may write over the same memory. Reading <code>*ptr</code> is undefined behavior.",
+  "concept": "Dangling pointers"
+ },
+ "5.8": {
+  "traps": [
+   "Writing <code>x = y</code> without the stars. That changes only the local pointers.",
+   "Declaring <code>int *temp = x</code>. It saves the address, not the value."
+  ],
+  "hint": "What must the parameters be, so that the function can reach the caller's variables?",
+  "explain": "With <code>int *x</code> and <code>int *y</code>, the function gets two addresses. <code>*x</code> and <code>*y</code> are the caller's ints. Save one of them, copy the other one over it, and write the saved value back.",
+  "concept": "Pass by pointer"
+ },
+ "5.9": {
+  "traps": [
+   "Copying the element into a local string and returning its address. It would be dangling.",
+   "Returning <code>nullptr</code> inside the loop as soon as the first element doesn't match."
+  ],
+  "hint": "Which object should the returned pointer point to?",
+  "explain": "It should point to the string in the caller's vector, so return <code>&amp;vec[i]</code>. The vector is passed by reference, so the element still exists after the call. If nothing matches, <code>nullptr</code> says so clearly.",
+  "concept": "Returning a pointer to an element"
+ },
+ "6.0": {
+  "wrong": {
+   "0": "y is a const int.",
+   "1": "ptr1 points to const, so you can't write through it.",
+   "4": "ptr2 is a const pointer. Assigning to it is an error even if the address is the same.",
+   "5": "ref is a reference to const."
+  },
+  "hint": "For each name, ask: may I change where it points, and may I change what is there?",
+  "explain": "<code>const int *ptr1</code> can be moved but not used for writing. <code>int *const ptr2</code> can be used for writing but not moved. <code>const int &amp;ref</code> only allows reading. x itself isn't const, so it can be changed directly and through ptr2.",
+  "concept": "const with pointers and references"
+ },
+ "6.1": {
+  "wrong": {
+   "0": "<code>&amp;x</code> is a <code>const int *</code>, exactly what teal expects.",
+   "2": "x is copied, so it stays unchanged.",
+   "3": "Adding const is always allowed.",
+   "4": "y isn't const.",
+   "5": "This is an ordinary call by value."
+  },
+  "hint": "Could the function change the const variable x with what it gets?",
+  "explain": "<code>red(int &amp;a)</code> would get a second name for x and could change it, so <code>red(x)</code> is an error. <code>teal</code> promises not to change anything, so it accepts both addresses. <code>purple</code> gets a copy, and changing a copy does no harm.",
+  "concept": "const conversions"
+ },
+ "6.2": {
+  "wrong": {
+   "0": "A reference to const can't change y.",
+   "2": "z is a new variable with a copy of the value.",
+   "3": "<code>const int *</code> doesn't allow writing."
+  },
+  "hint": "Which of the new names could be used to change y?",
+  "explain": "<code>int &amp;ref_y = y</code> would allow <code>ref_y = 6</code>, although y is const. So the compiler refuses it. The others either only read y or copy its value.",
+  "concept": "References to const"
+ },
+ "6.3": {
+  "traps": [
+   "Writing <code>survey.isNinja[i]</code>. The members belong to each person, not to the dataset.",
+   "Writing <code>data[i].isNinja</code>. <code>data</code> exists only inside <code>survey</code>."
+  ],
+  "hint": "Go from the outside to the inside: dataset, array, person, member.",
+  "explain": "<code>survey.data</code> is the array, <code>survey.data[i]</code> is one Person, and <code>.isNinja</code> is its bool. A bool can be used directly as a condition.",
+  "concept": "Nested structs and arrays"
+ },
+ "6.4": {
+  "wrong": {
+   "0": "This changes a member of a const object.",
+   "1": "This replaces the whole object.",
+   "3": "<code>++</code> changes the age."
+  },
+  "hint": "Which line only reads?",
+  "explain": "If a struct is const, all its members are const too. Printing <code>p1.name</code> only reads it. The other lines try to change p1 or one of its members.",
+  "concept": "const structs"
+ },
+ "6.5": {
+  "wrong": {
+   "0": "This changes the object directly.",
+   "1": "The brackets make sure that ptr is dereferenced first.",
+   "2": "<code>ptr-&gt;age</code> means exactly <code>(*ptr).age</code>."
+  },
+  "hint": "Which is evaluated first, <code>.</code> or <code>*</code>?",
+  "explain": "The dot is evaluated before the star. So <code>*ptr.age</code> means <code>*(ptr.age)</code>, and a pointer has no member <code>age</code>. It is a compile error. Use <code>(*ptr).age</code> or the shorter <code>ptr-&gt;age</code>.",
+  "concept": "The arrow operator"
+ },
+ "6.6": {
+  "wrong": {
+   "1": "<code>describe</code> only reads, so it can't be the reason.",
+   "2": "<code>train</code> changes only <code>isNinja</code>.",
+   "3": "In a struct, members are public by default."
+  },
+  "hint": "Compare the parameter of <code>birthday</code> with those of the other two functions.",
+  "explain": "<code>birthday(Person p)</code> gets a copy. Its age becomes 35, and then the copy disappears. The p in main keeps 34. With <code>Person *p</code> or <code>Person &amp;p</code>, the original would change.",
+  "concept": "Passing structs by value"
+ },
+ "6.7": {
+  "wrong": {
+   "0": "This copies the whole Person.",
+   "1": "This avoids the copy but allows changes, so readers must expect them.",
+   "3": "This allows changes too, and the pointer could be null."
+  },
+  "hint": "You want no copy and no changes. Which parameter says both?",
+  "explain": "<code>const Person &amp;p</code> avoids copying a large object, and the compiler makes sure that it isn't changed. It also works for const objects.",
+  "concept": "Choosing a parameter type"
+ },
+ "6.8": {
+  "wrong": {
+   "0": "<code>const Triangle *</code> doesn't allow writing.",
+   "1": "This scales a copy, and the original stays as it is.",
+   "2": "a, b and c aren't variables here. They must be reached through tri.",
+   "4": "t1 is a local variable of main and isn't known here."
+  },
+  "hint": "It has to change the original. Which version can reach it and write to it?",
+  "explain": "D gets the address of the Triangle and changes its members with <code>-&gt;</code>. This is the usual form of a C-style ADT: the first parameter is a pointer to the object.",
+  "concept": "C-style ADT functions"
+ },
+ "6.9": {
+  "wrong": {
+   "2": "The inequality has to be strict: 4 + 5 isn't greater than 9.",
+   "3": "The first side is negative."
+  },
+  "hint": "For three sides, each one must be shorter than the other two together.",
+  "explain": "(3, 4, 5) works, since 3 + 4 &gt; 5. (4, 5, 8.3) works, since 4 + 5 = 9 &gt; 8.3. For (4, 5, 9), the sum is exactly 9, so the triangle would be flat. A side can't be negative.",
+  "concept": "Representation invariants"
+ },
+ "6.10": {
+  "wrong": {
+   "0": "Speed isn't the point. The calculation is the same.",
+   "2": "In a C-style struct the members are public, so it does compile.",
+   "3": "Every triangle has a perimeter."
+  },
+  "hint": "What happens to this line if the triangle is stored in a different way?",
+  "explain": "The line uses the members a, b and c directly, so it depends on the representation. If the Triangle later stores two sides and an angle, this code breaks. <code>Triangle_perimeter(&amp;t1)</code> would still work.",
+  "concept": "Interfaces and representation"
+ },
+ "6.11": {
+  "traps": [
+   "Checking only one of the three inequalities. Each side could be too long.",
+   "Asserting on <code>tri-&gt;a</code> before it has been set. Check the parameters."
+  ],
+  "hint": "Which functions change the triangle, and which only read it?",
+  "explain": "<code>Triangle_init</code> checks the invariants first and then stores the sides. <code>Triangle_perimeter</code> only reads, so it takes a pointer to const. <code>Triangle_scale</code> multiplies all three sides. After that the triangle is still valid if s is positive.",
+  "concept": "Writing a C-style ADT"
+ },
+ "7.0": {
+  "traps": [
+   "Swapping <code>&lt;</code> and <code>&gt;</code>. With <code>&gt;</code>, an existing file is overwritten."
+  ],
+  "hint": "Think of the characters as arrows. In which direction does the data flow?",
+  "explain": "<code>&lt;</code> sends a file into the program, so <code>cin</code> reads from it. <code>&gt;</code> sends the program's output into a file. <code>|</code> connects two programs, so the output of the first becomes the input of the second.",
+  "concept": "Input and output redirection"
+ },
+ "7.1": {
+  "wrong": {
+   "0": "It is used for errors in general C++ programs, but not in this course.",
+   "2": "The projects don't ask for a log file.",
+   "3": "The choice is fixed by the course."
+  },
+  "hint": "Which stream do the projects check?",
+  "explain": "All output goes to <code>cout</code>, including error messages, because the autograder compares standard output. <code>cerr</code> is a separate stream, so its text wouldn't be in the redirected file.",
+  "concept": "Standard output"
+ },
+ "7.2": {
+  "traps": [
+   "Answering 1 for success. In the shell, 0 means success, unlike <code>true</code> in C++."
+  ],
+  "hint": "What does main return when all is well? For a signal, add its number to 128.",
+  "explain": "0 means success. If a signal ends the program, the shell reports 128 plus the number of the signal. A segmentation fault is signal 11, which gives 139. A failed assert calls abort, which is signal 6, and gives 134.",
+  "concept": "Exit codes"
+ },
+ "7.3": {
+  "wrong": {
+   "1": "<code>ofstream</code> is for writing and would empty the file. Also, 0 means success.",
+   "2": "The file is never opened. <code>&gt;&gt;</code> reads into a variable, not from a name.",
+   "3": "<code>cin</code> has no <code>open</code> function."
+  },
+  "hint": "You want to read, so which kind of stream? How do you notice that opening has failed?",
+  "explain": "<code>ifstream</code> is for reading, and giving it the file name opens the file. <code>is_open()</code> is false if that failed, for example because the file doesn't exist. Then print a message and return a nonzero exit code.",
+  "concept": "File input"
+ },
+ "7.4": {
+  "wrong": {
+   "0": "This would be the output with <code>while (fin &gt;&gt; word)</code>.",
+   "2": "Both words are read.",
+   "3": "The file opens, and the first two reads work."
+  },
+  "hint": "What is in <code>word</code> after a read that fails?",
+  "explain": "The loop checks the stream before reading. After \"world!\" the stream still looks fine, so the loop runs again. This third read fails, <code>word</code> isn't given a new word, and the old one is printed again. With <code>while (fin &gt;&gt; word)</code>, the read itself is the condition.",
+  "concept": "Reading until the end of input"
+ },
+ "7.5": {
+  "wrong": {
+   "0": "<code>getline</code> does exactly what it should.",
+   "2": "Opening the file again would start from the beginning.",
+   "3": "The type of word has nothing to do with it."
+  },
+  "hint": "Where does <code>&gt;&gt;</code> stop reading?",
+  "explain": "<code>fin &gt;&gt; word</code> stops right before the newline and leaves it in the stream. <code>getline</code> reads up to the next newline, finds it at once and returns an empty line. <code>fin &gt;&gt; ws</code> skips the whitespace first.",
+  "concept": "Mixing &gt;&gt; and getline"
+ },
+ "7.6": {
+  "traps": [
+   "Thinking that the word \"classes\" is read as a course. It goes into <code>ignore</code>."
+  ],
+  "hint": "After the first line, each line has a course, a number, and that many names.",
+  "explain": "The program reads 3 and skips the word \"classes\". For each course, it reads the name, the number of teachers and then exactly that many names. \"juett\" appears only for course 280, so only 280 is printed.",
+  "concept": "Reading structured input"
+ },
+ "7.7": {
+  "traps": [
+   "Answering 4 for argc.",
+   "Using <code>argv[4]</code> directly as a number. It is a C-string."
+  ],
+  "hint": "Is the name of the program itself counted?",
+  "explain": "Yes. <code>argv[0]</code> is <code>./redact</code>, and the four arguments follow, so argc is 5. <code>argv[1]</code> is bee, <code>argv[2]</code> is in.txt, <code>argv[3]</code> is out.txt and <code>argv[4]</code> is the text \"10\". <code>stoi</code> turns this text into the int 10.",
+  "concept": "Command-line arguments"
+ },
+ "7.8": {
+  "wrong": {
+   "0": "A pointer is compared with the address of a literal, so the result is practically always false.",
+   "3": "Two pointers are compared, even if the texts are the same."
+  },
+  "hint": "In which comparisons is at least one side a <code>std::string</code>?",
+  "explain": "<code>argv[i]</code> is a <code>char *</code>. If both sides are pointers or literals, <code>==</code> compares addresses. If one side is a <code>std::string</code>, the characters are compared. The suffix <code>s</code> makes a literal a <code>std::string</code>.",
+  "concept": "Comparing C-strings"
+ },
+ "7.9": {
+  "wrong": {
+   "0": "It also converts the name of the program. <code>atoi</code> returns 0 for it, so the sum is right only by luck.",
+   "2": "A cast from <code>char *</code> to int would use the address, not the number in the text.",
+   "3": "<code>argv</code> is a <code>char **</code>, so it can't be stored in a <code>char *</code>."
+  },
+  "hint": "Where do the numbers start, and how does text become an int?",
+  "explain": "The numbers start at <code>argv[1]</code>, and each one is text that has to be converted. B does both correctly.",
+  "concept": "Processing command-line arguments"
+ },
+ "7.10": {
+  "wrong": {
+   "0": "The speed is the same.",
+   "2": "<code>cout</code> can print any text.",
+   "3": "Streams can't be copied, so they are passed by reference, but that isn't a rule for all parameters."
+  },
+  "hint": "Which kinds of stream can be passed to an <code>ostream &amp;</code>?",
+  "explain": "<code>cout</code>, <code>ofstream</code> and <code>ostringstream</code> can all be used as an <code>ostream</code>. The caller decides where the output goes. In a unit test, an <code>ostringstream</code> collects the text so that it can be compared with the expected result.",
+  "concept": "Stream parameters"
+ },
+ "7.11": {
+  "traps": [
+   "Writing to <code>cout</code> instead of <code>out</code>.",
+   "Using <code>while (in)</code>, which handles the last word twice."
+  ],
+  "hint": "Which loop condition reads a word and also notices the end of the input?",
+  "explain": "<code>while (in &gt;&gt; word)</code> reads the next word and stops when there is none. Each word that differs from <code>to_remove</code> is written, followed by a space. The function uses only its parameters <code>in</code> and <code>out</code>, so it works with files as well as with string streams.",
+  "concept": "Stream parameters"
+ },
+ "7.12": {
+  "traps": [
+   "Starting at 0. <code>stoi</code> throws an exception for the program name.",
+   "Using <code>i &lt;= argc</code>. <code>argv[argc]</code> is a null pointer."
+  ],
+  "hint": "Which element of argv must be skipped?",
+  "explain": "The loop starts at 1, because <code>argv[0]</code> is the program name. <code>stoi</code> turns each argument into an int, which is added to the sum. The last valid argument has index <code>argc - 1</code>.",
+  "concept": "Command-line arguments"
+ },
+ "8.0": {
+  "wrong": {
+   "0": "Nothing global is needed.",
+   "2": "The function works on t1 itself.",
+   "3": "The compiler does that for you."
+  },
+  "hint": "Which extra parameter did the C-style version <code>Triangle_scale(&amp;t1, 2)</code> have?",
+  "explain": "A member function gets the address of its object automatically. Inside the function, it is called <code>this</code>. Writing <code>a</code> there means <code>this-&gt;a</code>, so in <code>t1.scale(2)</code> the members of t1 are changed.",
+  "concept": "The this pointer"
+ },
+ "8.1": {
+  "wrong": {
+   "0": "<code>shrink</code> really changes the object, so adding const there would only move the error.",
+   "1": "<code>this-&gt;</code> is added automatically.",
+   "3": "It would, if it compiled. But it doesn't compile.",
+   "4": "<code>perimeter</code> is const, so this call is fine."
+  },
+  "hint": "<code>halfPerimeter</code> promises not to change the object. Does <code>shrink</code> promise that too?",
+  "explain": "In a const member function, <code>this</code> points to a const object. Only const member functions may be called on it. <code>shrink</code> isn't const, because it changes the sides, so the call doesn't compile.",
+  "concept": "const member functions"
+ },
+ "8.2": {
+  "wrong": {
+   "1": "Access is decided for each class, not for each object. Copy constructors depend on this too."
+  },
+  "hint": "Does <code>private</code> protect against other objects or against other code?",
+  "explain": "It protects against code outside the class. <code>isSame</code> is part of Triangle, so it may use the private members of every Triangle, including <code>other</code>.",
+  "concept": "Access control"
+ },
+ "8.3": {
+  "wrong": {
+   "0": "c is first in the list, but the list doesn't decide.",
+   "2": "b is second in both orders.",
+   "3": "The order is fixed by the language."
+  },
+  "hint": "Look at the declarations of the members, not at the initializer list.",
+  "explain": "Members are initialized in the order of their declarations, so a comes first, then b, then c. The order in the initializer list has no effect. Write it in the same order to avoid confusion and the compiler warning.",
+  "concept": "Order of member initialization"
+ },
+ "8.4": {
+  "wrong": {
+   "3": "No constructor takes two doubles, so it doesn't compile."
+  },
+  "hint": "Count the arguments in each declaration and look for a matching constructor.",
+  "explain": "There are constructors with no arguments, with one and with three. The first three declarations each match one of them. For two arguments there is none.",
+  "concept": "Overloaded constructors"
+ },
+ "8.5": {
+  "wrong": {
+   "0": "It disappears when you write another constructor.",
+   "2": "The rule is the same for structs and classes.",
+   "3": "Without any constructor, there is one."
+  },
+  "hint": "What happens to <code>Triangle t;</code> once you have written <code>Triangle(double)</code>?",
+  "explain": "The compiler creates a default constructor only if the class has no constructor of its own. As soon as you write any constructor, you must write the default constructor yourself if you want one.",
+  "concept": "Implicit default constructor"
+ },
+ "8.6": {
+  "wrong": {
+   "0": "There is no default constructor, so <code>Coffee c1;</code> fails.",
+   "1": "<code>isDecaf</code> is private.",
+   "3": "<code>addCream</code> isn't const, so it can't be called through a const reference.",
+   "4": "No constructor takes a single argument."
+  },
+  "hint": "Check each snippet for three things: the constructor, private members, and const.",
+  "explain": "C uses the constructor with three arguments. <code>print</code> is const, so it may be called on c3 and through the const reference.",
+  "concept": "Using a class correctly"
+ },
+ "8.7": {
+  "wrong": {
+   "0": "<code>favCoffee</code> is missing from the list.",
+   "2": "The same problem as in A.",
+   "3": "<code>favCoffee</code> is copied correctly, but Triangle has no constructor with two arguments."
+  },
+  "hint": "Which member can't be created without arguments?",
+  "explain": "Members that aren't in the initializer list are created with their default constructor. Coffee has none, so <code>favCoffee</code> must be in the list. B does that. Its other members all have default constructors.",
+  "concept": "Member initializer lists"
+ },
+ "8.8": {
+  "wrong": {
+   "0": "Structs can have member functions too.",
+   "2": "Structs can have constructors too.",
+   "3": "Where an object lives depends on how you create it, not on this keyword."
+  },
+  "hint": "What changes if you write <code>struct</code> instead of <code>class</code> and nothing else?",
+  "explain": "Only the default access changes. In a struct, members and base classes are public by default, and in a class they are private. Everything else works in both.",
+  "concept": "struct and class"
+ },
+ "8.9": {
+  "wrong": {
+   "0": "Assignments are allowed there. The problem comes before them.",
+   "2": "This expression creates a temporary Coffee and is fine.",
+   "3": "The missing default constructor is a compile error."
+  },
+  "hint": "When the body of the constructor starts, do the members already exist?",
+  "explain": "Yes. All the members are created before the body runs. <code>favCoffee</code> isn't in the initializer list, so it would need a default constructor, and Coffee has none. The assignment in the body would come too late. Write <code>: favCoffee(creams, sugars) { }</code>.",
+  "concept": "Initialization and assignment"
+ },
+ "8.10": {
+  "traps": [
+   "Writing the call to the other constructor in the body. That only creates a temporary object.",
+   "Leaving out const on the getters."
+  ],
+  "hint": "One constructor can call the other one. Where must this call be written?",
+  "explain": "The first constructor sets the three members in its initializer list. The second one delegates with <code>: Chicken(name_in, 0, 0)</code>, so the work isn't repeated. The getters and <code>talk</code> don't change anything, so they are const. <code>crossRoad</code> changes the object, so it isn't.",
+  "concept": "Writing a class"
+ },
+ "9.0": {
+  "wrong": {
+   "1": "Only the return type differs, so the compiler couldn't choose between them."
+  },
+  "hint": "Without looking at the return types, are the parameters different?",
+  "explain": "Overloaded functions must differ in their parameter types, or for member functions in const. The first pair and the last pair have different parameter types. In the third pair, one is const and the other isn't.",
+  "concept": "Function overloading"
+ },
+ "9.1": {
+  "wrong": {
+   "0": "The name <code>add</code> means nothing special to the compiler.",
+   "2": "There is no function called <code>plus</code>.",
+   "3": "It works as soon as you define the operator."
+  },
+  "hint": "An operator is a function with a special name. What is it called for <code>+</code>?",
+  "explain": "<code>a + b</code> is another way of writing <code>operator+(a, b)</code>, or <code>a.operator+(b)</code> if it is a member. The compiler looks for a function with matching parameter types.",
+  "concept": "Operator overloading"
+ },
+ "9.2": {
+  "wrong": {
+   "0": "The stream is missing, and nothing is returned.",
+   "2": "The order is wrong, and streams can't be copied.",
+   "3": "As a member of Card, it would have to be written <code>card &lt;&lt; cout</code>."
+  },
+  "hint": "What is the left operand? What must the call return so that <code>&lt;&lt; endl</code> works?",
+  "explain": "The left operand is <code>cout</code>, so the first parameter is an <code>ostream &amp;</code>. The Card is only read, so it is a <code>const &amp;</code>. The function returns the stream, so the next <code>&lt;&lt;</code> can use it.",
+  "concept": "Overloading the output operator"
+ },
+ "9.3": {
+  "wrong": {
+   "0": "It would only delegate if it stood after the colon.",
+   "2": "It compiles, and that is why the mistake is dangerous.",
+   "3": "A different constructor is called, so it isn't recursive."
+  },
+  "hint": "What does <code>Triangle(...)</code> mean as a statement in the body?",
+  "explain": "It creates a new Triangle without a name, which is destroyed right away. The object that is being built isn't affected, so its sides have no defined values. Delegation belongs in the initializer list.",
+  "concept": "Delegating constructors"
+ },
+ "9.4": {
+  "wrong": {
+   "1": "Without an explicit call, the default constructor of Bird is needed."
+  },
+  "hint": "Which constructor of Bird is called if you don't name one?",
+  "explain": "The Bird part has to be created first. The first constructor passes the name to Bird. The second one doesn't mention Bird, so the compiler looks for <code>Bird()</code>, and that doesn't exist.",
+  "concept": "Base-class constructors"
+ },
+ "9.5": {
+  "wrong": {
+   "0": "That is the default for <code>struct</code>.",
+   "2": "This has to be written explicitly.",
+   "3": "This is a separate property and not a kind of access."
+  },
+  "hint": "What is the default access in a class?",
+  "explain": "Everything in a class is private by default, and this also applies to inheritance. Outside code could then not use a Duck as a Bird. That is why you write <code>class Duck : public Bird</code>.",
+  "concept": "Public and private inheritance"
+ },
+ "9.6": {
+  "traps": [
+   "Giving the same order twice."
+  ],
+  "hint": "What must exist first, the Duck part or the Animal part?",
+  "explain": "The base has to exist before the derived class can build on it. So the order is Animal, Bird, Duck. The destructors run the other way round, because the Duck part may still use its base.",
+  "concept": "Order of constructors and destructors"
+ },
+ "9.7": {
+  "wrong": {
+   "0": "The function in Bird is hidden by the one with the same name.",
+   "1": "Missing arguments aren't filled in with 0.",
+   "3": "The program doesn't compile."
+  },
+  "hint": "Where does the compiler look first for the name <code>talk</code>?",
+  "explain": "It finds <code>talk</code> in Chicken and stops looking. This version needs an int, and <code>c.talk()</code> gives none, so there is an error. The version in Bird is hidden, although it would fit. You could write <code>c.Bird::talk()</code>.",
+  "concept": "Name hiding"
+ },
+ "9.8": {
+  "wrong": {
+   "0": "Then any code could change the age.",
+   "1": "It works, but every derived class then depends on the implementation of Bird.",
+   "3": "Two copies of the same value can become different."
+  },
+  "hint": "Which way needs the least knowledge about how Bird stores the age?",
+  "explain": "The getter is part of the public interface. Chicken then doesn't depend on how the age is stored, and Bird can still be changed later.",
+  "concept": "Encapsulation in inheritance"
+ },
+ "9.9": {
+  "traps": [
+   "Writing to <code>cout</code> instead of <code>os</code>. Output to files and string streams would then not work.",
+   "Forgetting <code>return os;</code>."
+  ],
+  "hint": "What must <code>operator&lt;&lt;</code> return so that another <code>&lt;&lt;</code> can follow?",
+  "explain": "<code>operator&lt;&lt;</code> writes the rank, the text \" of \" and the suit to <code>os</code> and returns <code>os</code>. <code>operator==</code> compares both members and returns a bool. Both only read the cards, so they take them by <code>const &amp;</code>.",
+  "concept": "Operator overloading"
+ },
+ "9.10": {
+  "traps": [
+   "Using <code>age</code> directly, which is private.",
+   "Calling <code>talk()</code> instead of <code>Bird::talk()</code>, which never ends."
+  ],
+  "hint": "How does Chicken get the age, although it is private in Bird?",
+  "explain": "The constructor passes the name on with <code>: Bird(name_in)</code>. <code>talk</code> asks for the age with <code>getAge()</code>. For chicks, <code>Bird::talk()</code> calls the version of the base class. Without <code>Bird::</code>, the function would call itself.",
+  "concept": "Derived classes"
+ },
+ "10.0": {
+  "wrong": {
+   "0": "A Chicken is a Bird, so the copy is allowed.",
+   "2": "That would need <code>Bird &amp;b = c</code>.",
+   "3": "The behavior is well defined."
+  },
+  "hint": "Does b have room for <code>roadsCrossed</code>?",
+  "explain": "b is a Bird, so it has only the members of a Bird. When it is created, only the Bird part of c is copied. This is called slicing. The program is legal, but b is no longer a Chicken.",
+  "concept": "Object slicing"
+ },
+ "10.1": {
+  "wrong": {
+   "0": "The second line converts a <code>Bird *</code> to a <code>Chicken *</code>.",
+   "2": "The same happens here with references, even though c really is a Chicken."
+  },
+  "hint": "Is every Chicken a Bird? Is every Bird a Chicken?",
+  "explain": "A pointer or reference to Bird may refer to any object of a derived class, because it certainly has a Bird part. In the other direction, the compiler can't know whether the Bird is really a Chicken, so it doesn't allow it automatically.",
+  "concept": "Upcasts and downcasts"
+ },
+ "10.2": {
+  "traps": [
+   "Giving Bird* for both. Assigning a new address changes the dynamic type."
+  ],
+  "hint": "One of the two is written in the declaration. The other depends on the object.",
+  "explain": "The static type comes from the declaration and never changes, so it is <code>Bird*</code>. The dynamic type depends on the object that ptr points to. Now that is a Chicken.",
+  "concept": "Static and dynamic type"
+ },
+ "10.3": {
+  "wrong": {
+   "0": "This would be the output if talk were virtual.",
+   "2": "The first object has no special role.",
+   "3": "The behavior is well defined."
+  },
+  "hint": "Without <code>virtual</code>, what does the compiler use to choose the function?",
+  "explain": "It uses the static type of <code>birds[i]</code>, which is <code>Bird *</code>. So it calls <code>Bird::talk</code> four times. With <code>virtual</code>, each object would use its own version.",
+  "concept": "Static binding"
+ },
+ "10.4": {
+  "traps": [
+   "Giving 5 for (c) or (f). The pointer's type decides for f1, not the object."
+  ],
+  "hint": "For f1, look at the type of the variable or pointer. For f2, look at the object.",
+  "explain": "f1 isn't virtual. For <code>fPtr</code> (<code>Fruit *</code>) it gives 1, and for <code>cPtr</code> (<code>Citrus *</code>) it gives 3. f2 is virtual. The Lemon gives 6, the Citrus 4 and the Fruit 2. At the end, <code>cPtr</code> points to the Lemon, so f1 is still 3, but f2 is 6.",
+  "concept": "Virtual functions"
+ },
+ "10.5": {
+  "wrong": {
+   "0": "Without <code>override</code>, this is just a new function. It compiles, and the typo isn't noticed.",
+   "3": "The name, the parameters and const all match."
+  },
+  "hint": "For each function marked <code>override</code>, is there exactly the same one in Bird?",
+  "explain": "<code>override</code> tells the compiler to check that a virtual function with the same signature exists in the base class. There is no <code>tak</code>. <code>talk()</code> without const is a different signature from <code>talk() const</code>. Both are errors.",
+  "concept": "override"
+ },
+ "10.6": {
+  "wrong": {
+   "0": "Animal is abstract.",
+   "1": "Bird inherits the pure virtual function without implementing it, so it is abstract too."
+  },
+  "hint": "Which classes still have a function without an implementation?",
+  "explain": "Animal has a pure virtual function, and Bird doesn't implement it, so both are abstract. No objects of these classes can be created. Cow and Duck implement <code>talk</code>. A pointer to Animal is fine, because it only points to an object.",
+  "concept": "Abstract classes"
+ },
+ "10.7": {
+  "traps": [
+   "Mixing up virtual and pure virtual. Only the pure one forces you to override."
+  ],
+  "hint": "Is there an implementation in the base class, and may it be replaced?",
+  "explain": "A non-virtual function is meant to stay the same in all derived classes. A virtual one has a default version that may be replaced. A pure virtual one, written with <code>= 0</code>, has to be implemented before objects can be created.",
+  "concept": "Kinds of member functions"
+ },
+ "10.8": {
+  "wrong": {
+   "0": "The check exists to prevent exactly that.",
+   "2": "Only the version for references throws, <code>std::bad_cast</code>.",
+   "3": "That could happen with <code>static_cast</code>, but <code>dynamic_cast</code> checks."
+  },
+  "hint": "What should a pointer be when the requested type doesn't fit?",
+  "explain": "<code>dynamic_cast</code> checks at run time whether the object is a Chicken. A Duck isn't, so the result is <code>nullptr</code>. You have to check for this before using it.",
+  "concept": "dynamic_cast"
+ },
+ "10.9": {
+  "wrong": {
+   "0": "The base promises to follow the rules. A player who always plays the ace breaks this promise."
+  },
+  "hint": "Could you use the derived class everywhere without the users of the base class noticing a problem?",
+  "explain": "A subtype may accept more than the base class and promise more. The reader accepts more kinds of input. The unicorn does more than it has to. Code that relies on the base class still works with both.",
+  "concept": "Liskov substitution principle"
+ },
+ "10.10": {
+  "traps": [
+   "Returning the address of a local object.",
+   "Forgetting const in <code>talk</code>. The class would then stay abstract."
+  ],
+  "hint": "The function decides at run time which class to create. How long must the object live?",
+  "explain": "Both classes pass the name to Animal and override <code>talk() const</code>. The factory creates the object with <code>new</code>, so it still exists after the return, and gives it back as an <code>Animal *</code>. Unknown kinds give <code>nullptr</code>. The virtual destructor in Animal makes the later <code>delete</code> correct.",
+  "concept": "Factory functions"
+ },
+ "11.0": {
+  "wrong": {
+   "0": "C++ doesn't print arrays element by element.",
+   "1": "That would be <code>*array</code>.",
+   "3": "Printing a pointer is allowed."
+  },
+  "hint": "What does the name of an array turn into when you use its value?",
+  "explain": "It turns into a pointer to the first element, so its address is printed. To print the elements, you need a loop. Only for <code>char</code> arrays does <code>cout</code> print the text.",
+  "concept": "Array decay"
+ },
+ "11.1": {
+  "wrong": {
+   "0": "This would work with <code>vector</code> or <code>std::array</code>, but not with built-in arrays.",
+   "2": "An array isn't a pointer and can't be moved.",
+   "3": "The compiler reports it."
+  },
+  "hint": "What does <code>arr1</code> become on the right side, and can an array hold it?",
+  "explain": "On the right side, arr1 becomes an <code>int *</code>. An array can't be assigned to, so this is a compile error. Copy the elements in a loop.",
+  "concept": "Arrays and assignment"
+ },
+ "11.2": {
+  "traps": [
+   "Reading the last one as <code>*(arr + 2)</code>. The second <code>+ 1</code> is outside the brackets, so it is added to the value."
+  ],
+  "hint": "<code>arr + i</code> points to the element with index i. What does the star do?",
+  "explain": "<code>*(arr + 2)</code> is <code>arr[2]</code>, which is 4. <code>arr[3]</code> is 7 and <code>*arr</code> is <code>arr[0]</code>, which is 2. In <code>*(arr + 1) + 1</code>, first 5 is read and then 1 is added, which gives 6.",
+  "concept": "Pointer arithmetic"
+ },
+ "11.3": {
+  "traps": [
+   "Comparing the values when there is no star."
+  ],
+  "hint": "Which comparisons are about positions and which are about the values there?",
+  "explain": "ptr1 points to index 2 and ptr2 to index 3. So they differ, ptr2 − 1 equals ptr1, and ptr1 comes first. <code>*ptr1</code> is 3 and <code>*ptr2</code> is 2, so <code>3 &lt; 2</code> is false. <code>arr + 5</code> is the position after the end, and ptr1 lies before it.",
+  "concept": "Pointer comparisons"
+ },
+ "11.4": {
+  "wrong": {
+   "2": "The number would be the same address, but the type is different."
+  },
+  "hint": "What is the type of <code>&amp;arr</code>?",
+  "explain": "<code>arr</code> becomes a pointer to the first element, and <code>&amp;arr[0]</code> is its address. Both are an <code>int *</code>. <code>&amp;arr</code> is the address of the whole array. Its type is <code>int (*)[5]</code>, and this isn't converted to an <code>int *</code>.",
+  "concept": "Array decay"
+ },
+ "11.5": {
+  "wrong": {
+   "0": "The size isn't part of the parameter's type.",
+   "2": "A reference to an int would refer to a single int.",
+   "3": "A built-in array doesn't turn into a vector."
+  },
+  "hint": "How much information about the array reaches the function?",
+  "explain": "Only the address of the first element. In a parameter list, <code>int arr[]</code> is another way of writing <code>int *arr</code>. The function doesn't know the length, so you have to pass it separately.",
+  "concept": "Array parameters"
+ },
+ "11.6": {
+  "wrong": {
+   "0": "The compiler accepts it because of the rule.",
+   "2": "It is well defined as long as i is a valid index.",
+   "3": "The star is part of the rule, so you get the element."
+  },
+  "hint": "Write <code>i[arr]</code> in the form with the star.",
+  "explain": "By the rule, <code>i[arr]</code> is <code>*(i + arr)</code>. The order in an addition doesn't matter, so it is the same as <code>*(arr + i)</code>, which is <code>arr[i]</code>. It is legal but hard to read.",
+  "concept": "The subscript operator"
+ },
+ "11.7": {
+  "wrong": {
+   "1": "<code>==</code> compares two addresses, which are different.",
+   "2": "An array can't be assigned to."
+  },
+  "hint": "Which lines compare or copy the characters and not the addresses?",
+  "explain": "<code>strcmp</code> compares the characters, and \"hello\" comes after \"apple\", so the result is positive. <code>strcpy</code> copies the characters, including the terminator, and str1 has enough room for them.",
+  "concept": "C-string functions"
+ },
+ "11.8": {
+  "traps": [
+   "Starting with 0. For {-5, -2} the result would be wrong.",
+   "Using <code>i &lt;= len</code>, which reads past the end."
+  ],
+  "hint": "What is a safe first value for the largest one?",
+  "explain": "Start with <code>arr[0]</code>, which exists because len &gt; 0. Then compare each further element with the best one so far. This also works when all the numbers are negative.",
+  "concept": "Traversal by index"
+ },
+ "11.9": {
+  "traps": [
+   "Reading <code>*end</code>. It lies after the last element.",
+   "Counting the terminator. The length is the number of characters before it."
+  ],
+  "hint": "How do you know in each case that the end has been reached?",
+  "explain": "For the range, the end is given as a pointer, so continue while <code>p &lt; end</code>. For the C-string, the terminator marks the end, so continue while <code>*str</code> isn't <code>'\\0'</code>. In both, <code>++</code> moves the pointer to the next element.",
+  "concept": "Traversal by pointer"
+ },
+ "12.0": {
+  "wrong": {
+   "0": "A set has neither property.",
+   "2": "An array can be used to build a set, but it isn't the same thing.",
+   "3": "A map stores a value for each key."
+  },
+  "hint": "Can a value be in it twice? Does the order matter?",
+  "explain": "In a set, each value is either in it or not. There are no duplicates, and the order isn't part of the idea. As an abstract type, a set is defined by its operations, not by how it is stored.",
+  "concept": "The set ADT"
+ },
+ "12.1": {
+  "wrong": {
+   "0": "That would be a member without <code>static</code>.",
+   "2": "All member functions can use it.",
+   "3": "It has static storage duration, so it isn't on the stack."
+  },
+  "hint": "How many copies are needed if the value is the same for all sets?",
+  "explain": "One is enough. <code>static</code> means that the member belongs to the class and not to each object. It exists for the whole program, and outside the class you write <code>IntSet::ELTS_CAPACITY</code>. It can also be used as the size of the array.",
+  "concept": "Static member variables"
+ },
+ "12.2": {
+  "wrong": {
+   "3": "This version finds elements by checking them one after the other, so the order doesn't matter.",
+   "4": "The places after the end are never read, so they may contain anything."
+  },
+  "hint": "Which statements must be true for the member functions to work correctly?",
+  "explain": "The size must be between 0 and the capacity. The first <code>elts_size</code> places contain the elements, and no value appears twice. The functions rely on these three statements.",
+  "concept": "Representation invariants"
+ },
+ "12.3": {
+  "wrong": {
+   "1": "It doesn't check whether v is already there, so a value could appear twice.",
+   "2": "It overwrites the first element, and the new last place contains junk."
+  },
+  "hint": "After the insertion, is v there exactly once, and are the other elements unchanged?",
+  "explain": "A checks for duplicates, writes to the first free place and increases the size. D does the same in one line, because <code>elts_size++</code> gives the old value as the index.",
+  "concept": "Implementing insert"
+ },
+ "12.4": {
+  "traps": [
+   "Giving 4 for y. The value of <code>x++</code> is the old one."
+  ],
+  "hint": "Is the old value or the new one used in the assignment?",
+  "explain": "<code>x++</code> increases x but gives the old value, so y is 3 and x is 4. <code>++x2</code> increases first and gives the new value, so z is 4.",
+  "concept": "Prefix and postfix increment"
+ },
+ "12.5": {
+  "wrong": {
+   "1": "<code>elts</code> is an array and can't be increased, so it doesn't compile.",
+   "3": "Only the next element is moved. It then appears twice, and the last one is lost."
+  },
+  "hint": "After removing, are all the other elements still in the first places?",
+  "explain": "A closes the gap by moving all later elements one place to the left. C fills the gap with the last element, which is faster and allowed because the order doesn't matter. Both then lower the size by 1.",
+  "concept": "Implementing remove"
+ },
+ "12.6": {
+  "traps": [
+   "Giving O(1) for the search. The best case may be fast, but the worst case counts."
+  ],
+  "hint": "How many elements do you have to touch in the worst case?",
+  "explain": "For access by index, the address is calculated directly, so it takes the same time for any size. For a search, the value may be at the very end or missing, so all N elements are checked. For shifting, all of them are moved.",
+  "concept": "Time complexity"
+ },
+ "12.7": {
+  "wrong": {
+   "0": "<code>remove</code> and <code>contains</code> both have to search.",
+   "2": "The constructor only sets the size to 0. It doesn't fill the array.",
+   "3": "<code>insert</code> and <code>remove</code> call functions that search."
+  },
+  "hint": "Which functions contain a hidden loop?",
+  "explain": "<code>contains</code> and <code>indexOf</code> go through the elements, so they are O(n). <code>insert</code> calls <code>contains</code>, and <code>remove</code> calls both. The constructor and <code>size</code> only use one number.",
+  "concept": "Time complexity of an ADT"
+ },
+ "12.8": {
+  "wrong": {
+   "0": "That is the best case, when the first element is negative.",
+   "1": "This would need a way to rule out half of the elements at each step.",
+   "3": "Each element is checked only once, so there is no nested loop."
+  },
+  "hint": "When is the search longest: with a negative element at the front or with none?",
+  "explain": "With none, because every element has to be checked. The number of steps grows in proportion to n, so it is O(n).",
+  "concept": "Worst-case time complexity"
+ },
+ "12.9": {
+  "traps": [
+   "Searching up to <code>ELTS_CAPACITY</code>. The places after <code>elts_size</code> contain junk.",
+   "Forgetting the case in which the value to be removed isn't there. <code>elts[-1]</code> would be written.",
+   "Checking the REQUIRES clause only after writing."
+  ],
+  "hint": "Write <code>indexOf</code> first. Which other functions can use it?",
+  "explain": "<code>indexOf</code> returns the position or −1. <code>contains</code> only compares this with −1. <code>insert</code> does nothing if the value is there, and otherwise writes to the first free place. <code>remove</code> replaces the element with the last one and lowers the size. After each operation, the invariants still hold.",
+  "concept": "Implementing an ADT"
+ }
+}

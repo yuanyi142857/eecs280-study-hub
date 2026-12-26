@@ -8,9 +8,11 @@
 Needs Python 3.9 or newer and Apple's command line tools (for clang++), and
 nothing else. Press Ctrl+C to stop.
 
-Files: content.json (questions and problems), index.html + app.js (the page),
-cpp.py + runtime.cpp (compile, run and judge C++), progress.json (your code,
-answers and progress - back this up).
+Files: content.json (questions and problems), explanations.json (hints and
+explanations), index.html + app.js (the page), cpp.py + runtime.cpp (compile,
+run and judge C++), progress.json (your code, answers and progress - back this
+up). online.js, online-runtime.cpp, cppworker.js, cpprunner.js and vercel.json
+are only for the website version.
 
 Your C++ runs as a normal program with your own permissions, so only run code
 you trust. The server answers this computer only.
@@ -74,7 +76,8 @@ class Progress:
 
 
 PAGES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-         "/api/content": ("content.json", "application/json")}
+         "/content.json": ("content.json", "application/json"),
+         "/explanations.json": ("explanations.json", "application/json")}
 CSP = ("default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; "
        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
