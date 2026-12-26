@@ -1,0 +1,6 @@
+# Your own code, answers and progress stay on this computer
+progress*.json
+progress.tmp
+
+__pycache__/
+.DS_Store

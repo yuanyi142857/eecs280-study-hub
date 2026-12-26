@@ -1,0 +1,3697 @@
+{
+ "PROBS": [
+  {
+   "id": "two-sum",
+   "t": "Two Sum (indices)",
+   "topic": "basics",
+   "diff": "Easy",
+   "cite": "§3.2 Library Types, p.12; §8.2 Function Calls and the Call Stack, p.37",
+   "prompt": "Given a vector of ints and a target, return the pair of indices {i, j} with i < j whose values add up to target. Exactly one answer exists. Take the vector by reference-to-const so it is not copied.",
+   "ex": "nums = {2, 7, 11, 15}, target = 9  ->  {0, 1}\nnums = {3, 2, 4}, target = 6  ->  {1, 2}",
+   "starter": "#include <vector>\n#include <utility>\nstd::pair<int,int> two_sum(const std::vector<int> &nums, int target) {\n  // your code\n}",
+   "hints": [
+    "Brute force with two nested loops is O(n^2) and passes here.",
+    "Why const &? Pass-by-value copies every element into the new stack frame; a reference binds to the caller's object."
+   ],
+   "sol": "#include <vector>\n#include <utility>\nstd::pair<int,int> two_sum(const std::vector<int> &nums, int target) {\n  for (int i = 0; i < (int)nums.size(); ++i)\n    for (int j = i + 1; j < (int)nums.size(); ++j)\n      if (nums[i] + nums[j] == target) return {i, j};\n  return {-1, -1};\n}",
+   "test": "#include <cassert>\nint main(){ assert((two_sum({2,7,11,15},9)==std::pair<int,int>{0,1})); assert((two_sum({3,2,4},6)==std::pair<int,int>{1,2})); }",
+   "why": "A Java ArrayList parameter is a copied reference; a C++ vector parameter is a copied object unless you write &. The const promises the function will not change the caller's data, and the compiler checks it."
+  },
+  {
+   "id": "dedup-sorted",
+   "t": "Remove Duplicates from Sorted Vector",
+   "topic": "basics",
+   "diff": "Easy",
+   "cite": "§8.2 Function Calls and the Call Stack, p.37 (pass by reference)",
+   "prompt": "Modify a sorted vector in place so that each value appears once, keeping order. Shrink the vector to the new size. Return the new size.",
+   "ex": "{1, 1, 2}  ->  vector becomes {1, 2}, returns 2\n{0,0,1,1,1,2,2,3,3,4}  ->  {0,1,2,3,4}, returns 5",
+   "starter": "#include <vector>\nint dedup(std::vector<int> &v) {\n}",
+   "hints": [
+    "Keep a write index w. Scan with a read index r; copy v[r] to v[w] only when it differs from v[w-1].",
+    "Finish with v.resize(w)."
+   ],
+   "sol": "#include <vector>\nint dedup(std::vector<int> &v) {\n  if (v.empty()) return 0;\n  int w = 1;\n  for (int r = 1; r < (int)v.size(); ++r)\n    if (v[r] != v[w - 1]) v[w++] = v[r];\n  v.resize(w);\n  return w;\n}",
+   "test": "#include <cassert>\nint main(){ std::vector<int> a{1,1,2}; assert(dedup(a)==2 && (a==std::vector<int>{1,2}));\nstd::vector<int> b{0,0,1,1,1,2,2,3,3,4}; assert(dedup(b)==5 && (b==std::vector<int>{0,1,2,3,4}));\nstd::vector<int> c; assert(dedup(c)==0); }",
+   "why": "The & in the parameter makes v another name for the caller's vector: no new object is created, so writes land in the caller's memory."
+  },
+  {
+   "id": "swap-three-ways",
+   "t": "Swap, Three Ways",
+   "topic": "basics",
+   "diff": "Easy",
+   "cite": "§7.1 Pointers, p.30; §7.1 Pointers and References; §8.2 Function-Call Process",
+   "prompt": "Write swap_val(int a, int b), swap_ref(int &a, int &b) and swap_ptr(int *a, int *b). Only two of them actually swap the caller's variables. Make swap_val do the same steps anyway so you can see why it fails.",
+   "ex": "int x = 1, y = 2; swap_ref(x, y);   // x == 2, y == 1\nswap_ptr(&x, &y);                 // back to x == 1, y == 2\nswap_val(x, y);                   // no change",
+   "starter": "void swap_val(int a, int b) {}\nvoid swap_ref(int &a, int &b) {}\nvoid swap_ptr(int *a, int *b) {}",
+   "hints": [
+    "swap_ptr must dereference: *a, *b.",
+    "Trace it in the Call-Stack simulator: swap_val's a and b live in a new frame and die when it returns."
+   ],
+   "sol": "void swap_val(int a, int b) { int t = a; a = b; b = t; }\nvoid swap_ref(int &a, int &b) { int t = a; a = b; b = t; }\nvoid swap_ptr(int *a, int *b) { int t = *a; *a = *b; *b = t; }",
+   "test": "#include <cassert>\nint main(){ int x=1,y=2; swap_ref(x,y); assert(x==2&&y==1); swap_ptr(&x,&y); assert(x==1&&y==2); swap_val(x,y); assert(x==1&&y==2); }",
+   "why": "All three compile to nearly the same machine code. A reference is usually implemented as a hidden pointer; the difference is in the language rules: a reference cannot be null or reseated."
+  },
+  {
+   "id": "mode",
+   "t": "Mode (smallest on ties)",
+   "topic": "basics",
+   "diff": "Medium",
+   "cite": "§6 Testing, p.24–25 (mode() example from Project 1)",
+   "prompt": "Return the most frequent value in a non-empty vector<double>. If several values tie, return the smallest. REQUIRES: v is not empty.",
+   "ex": "{1, 2, 3, 2}  ->  2\n{1, 1, 2, 2}  ->  1   (two modes: return the smaller)\n{5}  ->  5",
+   "starter": "#include <vector>\ndouble mode(std::vector<double> v) {\n}",
+   "hints": [
+    "Taking v by value gives you a private copy you are free to sort.",
+    "After sorting, equal values are adjacent: count run lengths and keep the first longest run."
+   ],
+   "sol": "#include <vector>\n#include <algorithm>\n#include <cassert>\ndouble mode(std::vector<double> v) {\n  assert(!v.empty());\n  std::sort(v.begin(), v.end());\n  double best = v[0]; int best_n = 0;\n  for (size_t i = 0; i < v.size();) {\n    size_t j = i;\n    while (j < v.size() && v[j] == v[i]) ++j;\n    if ((int)(j - i) > best_n) { best_n = j - i; best = v[i]; }\n    i = j;\n  }\n  return best;\n}",
+   "test": "int main(){ assert(mode({1,2,3,2})==2); assert(mode({1,1,2,2})==1); assert(mode({5})==5); assert(mode({3,3,1,1,2})==1); }",
+   "why": "Here pass-by-value is a deliberate choice: the copy is the scratch space. The notes' testing chapter uses exactly these inputs as simple vs edge cases."
+  },
+  {
+   "id": "median",
+   "t": "Median",
+   "topic": "basics",
+   "diff": "Easy",
+   "cite": "§5.3 Specification Comments (RMEs), p.21",
+   "prompt": "Write median(v) with an RME comment. REQUIRES v non-empty. For an even count, return the mean of the two middle values.",
+   "ex": "{3, 1, 2}  ->  2\n{4, 1, 3, 2}  ->  2.5",
+   "starter": "#include <vector>\n// REQUIRES: \n// EFFECTS:  \ndouble median(std::vector<double> v) {\n}",
+   "hints": [
+    "Sort a copy, then index the middle.",
+    "With n even the middle indices are n/2 - 1 and n/2."
+   ],
+   "sol": "#include <vector>\n#include <algorithm>\n// REQUIRES: v is not empty\n// EFFECTS:  returns the median of the values in v\ndouble median(std::vector<double> v) {\n  std::sort(v.begin(), v.end());\n  size_t n = v.size();\n  if (n % 2) return v[n / 2];\n  return (v[n / 2 - 1] + v[n / 2]) / 2;\n}",
+   "test": "#include <cassert>\nint main(){ assert(median({3,1,2})==2); assert(median({4,1,3,2})==2.5); assert(median({7})==7); }",
+   "why": "A REQUIRES clause moves responsibility to the caller: calling median({}) is undefined behavior by contract, so a test that does it is invalid."
+  },
+  {
+   "id": "reverse-ptrs",
+   "t": "Reverse an Array with Two Pointers",
+   "topic": "pointers",
+   "diff": "Easy",
+   "cite": "§18.2 Pointer Arithmetic, p.113; §18.5 The End of an Array, p.116",
+   "prompt": "Reverse the elements in the half-open range [begin, end). end points one past the last element and must never be dereferenced.",
+   "ex": "int a[] = {1, 2, 3, 4, 5}; reverse(a, a + 5);  ->  {5, 4, 3, 2, 1}",
+   "starter": "void reverse(int *begin, int *end) {\n}",
+   "hints": [
+    "Move end back one first so it points at a real element.",
+    "Loop while begin < end: comparing pointers into the same array is defined."
+   ],
+   "sol": "void reverse(int *begin, int *end) {\n  while (begin < end) {\n    --end;\n    if (begin == end) break;\n    int t = *begin; *begin = *end; *end = t;\n    ++begin;\n  }\n}",
+   "test": "#include <cassert>\nint main(){ int a[]={1,2,3,4,5}; reverse(a,a+5); int e[]={5,4,3,2,1}; for(int i=0;i<5;++i) assert(a[i]==e[i]);\nint b[]={1,2}; reverse(b,b+2); assert(b[0]==2&&b[1]==1); int c[]={9}; reverse(c,c+1); assert(c[0]==9); reverse(c,c); }",
+   "why": "p + 1 moves by sizeof(int) bytes, not one byte. Arrays decay to a pointer to element 0 when passed, which is why the function also needs the end (or a size)."
+  },
+  {
+   "id": "rotate",
+   "t": "Rotate Array Right by k",
+   "topic": "pointers",
+   "diff": "Medium",
+   "cite": "§18.3 Array Indexing, p.114 (arr[i] is *(arr + i))",
+   "prompt": "Rotate arr (size n) to the right by k steps, in place, using O(1) extra space.",
+   "ex": "{1,2,3,4,5,6,7}, k = 3  ->  {5,6,7,1,2,3,4}",
+   "starter": "void rotate(int arr[], int n, int k) {\n}",
+   "hints": [
+    "Reverse the whole array, then reverse the first k and the last n - k.",
+    "Reduce k with k %= n first; guard n == 0."
+   ],
+   "sol": "static void rev(int *b, int *e) { while (b < e && b < --e) { int t = *b; *b++ = *e; *e = t; } }\nvoid rotate(int arr[], int n, int k) {\n  if (n == 0) return;\n  k %= n;\n  rev(arr, arr + n); rev(arr, arr + k); rev(arr + k, arr + n);\n}",
+   "test": "#include <cassert>\nint main(){ int a[]={1,2,3,4,5,6,7}; rotate(a,7,3); int e[]={5,6,7,1,2,3,4}; for(int i=0;i<7;++i) assert(a[i]==e[i]);\nint b[]={1,2}; rotate(b,2,5); assert(b[0]==2&&b[1]==1); }",
+   "why": "int arr[] in a parameter list is exactly int *arr. sizeof(arr) inside the function gives the pointer size, which is why n must be passed."
+  },
+  {
+   "id": "kadane",
+   "t": "Maximum Subarray Sum",
+   "topic": "pointers",
+   "diff": "Medium",
+   "cite": "§18.6 Array Traversal, p.116; §21 Time Complexity, p.133",
+   "prompt": "Given a non-empty array, return the largest sum of a contiguous subarray. Do it in one pass with pointer traversal (no indexing).",
+   "ex": "{-2,1,-3,4,-1,2,1,-5,4}  ->  6   (4,-1,2,1)",
+   "starter": "int max_subarray(const int *arr, int n) {\n}",
+   "hints": [
+    "Track best sum ending here: cur = max(x, cur + x).",
+    "for (const int *p = arr; p < arr + n; ++p)"
+   ],
+   "sol": "int max_subarray(const int *arr, int n) {\n  int best = *arr, cur = 0;\n  for (const int *p = arr; p < arr + n; ++p) {\n    cur = (cur > 0 ? cur : 0) + *p;\n    if (cur > best) best = cur;\n  }\n  return best;\n}",
+   "test": "#include <cassert>\nint main(){ int a[]={-2,1,-3,4,-1,2,1,-5,4}; assert(max_subarray(a,9)==6); int b[]={-3,-1,-2}; assert(max_subarray(b,3)==-1); }",
+   "why": "const int * means pointer to const int: you may move p, but *p = 0 will not compile. That is the low-level const from §9.2."
+  },
+  {
+   "id": "merge-arrays",
+   "t": "Merge Two Sorted Arrays",
+   "topic": "pointers",
+   "diff": "Easy",
+   "cite": "§22 Sorted Data Structures, p.135",
+   "prompt": "Merge sorted arrays a (size n) and b (size m) into out, which has room for n + m ints.",
+   "ex": "a = {1,3,5}, b = {2,4}  ->  out = {1,2,3,4,5}",
+   "starter": "void merge(const int *a, int n, const int *b, int m, int *out) {\n}",
+   "hints": [
+    "Walk two pointers; copy the smaller; then copy whichever side has leftovers."
+   ],
+   "sol": "void merge(const int *a, int n, const int *b, int m, int *out) {\n  const int *ae = a + n, *be = b + m;\n  while (a < ae && b < be) *out++ = (*b < *a) ? *b++ : *a++;\n  while (a < ae) *out++ = *a++;\n  while (b < be) *out++ = *b++;\n}",
+   "test": "#include <cassert>\nint main(){ int a[]={1,3,5}, b[]={2,4}, o[5]; merge(a,3,b,2,o); for(int i=0;i<5;++i) assert(o[i]==i+1); merge(a,0,b,2,o); assert(o[0]==2); }",
+   "why": "*out++ = x parses as *(out++) = x: write through out, then advance it. Reading idioms like this one is half of C++ fluency."
+  },
+  {
+   "id": "cstr-basics",
+   "t": "strlen, strcpy, strcmp from Scratch",
+   "topic": "cstr",
+   "diff": "Easy",
+   "cite": "§19.1 C-Style Strings, p.120; String Traversal and Functions",
+   "prompt": "Implement my_strlen, my_strcpy (returns dst) and my_strcmp (negative / 0 / positive). A C-string is a char array ending in the null character '\\0'.",
+   "ex": "my_strlen(\"hello\") -> 5\nmy_strcmp(\"abc\", \"abd\") < 0",
+   "starter": "#include <cstddef>\nstd::size_t my_strlen(const char *s) {}\nchar *my_strcpy(char *dst, const char *src) {}\nint my_strcmp(const char *a, const char *b) {}",
+   "hints": [
+    "Traverse until *s == '\\0'.",
+    "strcpy must copy the terminator too.",
+    "Compare as unsigned char for the result sign."
+   ],
+   "sol": "#include <cstddef>\nstd::size_t my_strlen(const char *s) { const char *p = s; while (*p) ++p; return p - s; }\nchar *my_strcpy(char *dst, const char *src) { char *d = dst; while ((*d++ = *src++)) {} return dst; }\nint my_strcmp(const char *a, const char *b) {\n  while (*a && *a == *b) { ++a; ++b; }\n  return (unsigned char)*a - (unsigned char)*b;\n}",
+   "test": "#include <cassert>\nint main(){ assert(my_strlen(\"hello\")==5 && my_strlen(\"\")==0); char buf[8]; my_strcpy(buf,\"hi\"); assert(buf[2]=='\\0'&&my_strcmp(buf,\"hi\")==0);\nassert(my_strcmp(\"abc\",\"abd\")<0 && my_strcmp(\"b\",\"a\")>0 && my_strcmp(\"ab\",\"abc\")<0); }",
+   "why": "Pointer subtraction p - s gives a count of elements. A missing terminator makes these loops run off the array: undefined behavior, the classic buffer overrun."
+  },
+  {
+   "id": "cstr-palindrome",
+   "t": "Valid Palindrome (C-string)",
+   "topic": "cstr",
+   "diff": "Easy",
+   "cite": "§19.1 C-Style Strings, p.120",
+   "prompt": "Return true if the C-string reads the same both ways, considering only letters and digits and ignoring case.",
+   "ex": "\"A man, a plan, a canal: Panama\"  ->  true\n\"race a car\"  ->  false",
+   "starter": "#include <cctype>\nbool is_pal(const char *s) {\n}",
+   "hints": [
+    "Find the end with a loop, then walk two pointers inward.",
+    "std::isalnum and std::tolower take an int; cast the char to unsigned char first."
+   ],
+   "sol": "#include <cctype>\nbool is_pal(const char *s) {\n  const char *e = s; while (*e) ++e;\n  while (s < e) {\n    --e;\n    while (s < e && !std::isalnum((unsigned char)*s)) ++s;\n    while (s < e && !std::isalnum((unsigned char)*e)) --e;\n    if (std::tolower((unsigned char)*s) != std::tolower((unsigned char)*e)) return false;\n    ++s;\n  }\n  return true;\n}",
+   "test": "#include <cassert>\nint main(){ assert(is_pal(\"A man, a plan, a canal: Panama\")); assert(!is_pal(\"race a car\")); assert(is_pal(\"\")); assert(is_pal(\".,\")); }",
+   "why": "Java's String knows its length; a C-string's length must be found by scanning, O(n) each time."
+  },
+  {
+   "id": "cstr-words",
+   "t": "Count Words",
+   "topic": "cstr",
+   "diff": "Easy",
+   "cite": "§19.1 String Traversal and Functions",
+   "prompt": "Count words in a C-string. Words are maximal runs of non-space characters.",
+   "ex": "\"  hello   world \"  ->  2\n\"\"  ->  0",
+   "starter": "int count_words(const char *s) {\n}",
+   "hints": [
+    "Count transitions from space to non-space."
+   ],
+   "sol": "#include <cctype>\nint count_words(const char *s) {\n  int n = 0; bool in = false;\n  for (; *s; ++s) {\n    bool sp = std::isspace((unsigned char)*s);\n    if (!sp && !in) ++n;\n    in = !sp;\n  }\n  return n;\n}",
+   "test": "#include <cassert>\nint main(){ assert(count_words(\"  hello   world \")==2); assert(count_words(\"\")==0); assert(count_words(\"a\")==1); }",
+   "why": "The loop for (; *s; ++s) uses the null terminator as the sentinel, the same shape as most C library string functions."
+  },
+  {
+   "id": "matrix-adt",
+   "t": "C-style Matrix ADT on a 1-D Vector",
+   "topic": "adt",
+   "diff": "Medium",
+   "cite": "§11 Abstract Data Types in C, p.54; §11.3 Abstraction Layers, p.60",
+   "prompt": "A Matrix stores width, height and a vector<int> data in row-major order. Write Matrix_init, Matrix_at (returns int& so callers can write) and Matrix_transpose(const Matrix *in, Matrix *out). This is the Project 2 shape.",
+   "ex": "3 wide x 2 high, data {1,2,3,4,5,6}:\n1 2 3\n4 5 6\ntranspose -> 2 wide x 3 high: 1 4 / 2 5 / 3 6",
+   "starter": "#include <vector>\nstruct Matrix { int width; int height; std::vector<int> data; };\nvoid Matrix_init(Matrix *m, int width, int height) {}\nint &Matrix_at(Matrix *m, int row, int col) {}\nvoid Matrix_transpose(const Matrix *in, Matrix *out) {}",
+   "hints": [
+    "Index = row * width + col.",
+    "You will also want a const version: const int &Matrix_at(const Matrix *m, int r, int c)."
+   ],
+   "sol": "#include <vector>\n#include <cassert>\nstruct Matrix { int width; int height; std::vector<int> data; };\nvoid Matrix_init(Matrix *m, int width, int height) {\n  assert(width > 0 && height > 0);\n  m->width = width; m->height = height; m->data.assign(width * height, 0);\n}\nint &Matrix_at(Matrix *m, int row, int col) {\n  assert(0 <= row && row < m->height && 0 <= col && col < m->width);\n  return m->data[row * m->width + col];\n}\nconst int &Matrix_at(const Matrix *m, int row, int col) {\n  assert(0 <= row && row < m->height && 0 <= col && col < m->width);\n  return m->data[row * m->width + col];\n}\nvoid Matrix_transpose(const Matrix *in, Matrix *out) {\n  Matrix_init(out, in->height, in->width);\n  for (int r = 0; r < in->height; ++r)\n    for (int c = 0; c < in->width; ++c)\n      Matrix_at(out, c, r) = Matrix_at(in, r, c);\n}",
+   "test": "int main(){ Matrix m; Matrix_init(&m,3,2); for(int i=0;i<6;++i) m.data[i]=i+1; Matrix t; Matrix_transpose(&m,&t);\nassert(t.width==2&&t.height==3); assert(Matrix_at(&t,0,1)==4 && Matrix_at(&t,2,0)==3); Matrix_at(&m,1,2)=9; assert(m.data[5]==9); }",
+   "why": "Returning int& hands the caller a name for an element inside the vector's heap buffer. Return a reference only to something that outlives the call, never to a local."
+  },
+  {
+   "id": "min-in-row",
+   "t": "Column of Minimum in a Row Range",
+   "topic": "adt",
+   "diff": "Easy",
+   "cite": "§11 Abstract Data Types in C, p.54",
+   "prompt": "Using the Matrix above, return the column of the minimum value in row, considering columns [col_start, col_end). Break ties toward the leftmost column. Seam carving (Project 2) needs exactly this helper.",
+   "ex": "row = {7, 3, 3, 9}, range [0,4)  ->  1",
+   "starter": "int Matrix_column_of_min_value_in_row(const Matrix *m, int row, int col_start, int col_end) {\n}",
+   "hints": [
+    "Use strict < when updating the best so the first minimum wins."
+   ],
+   "sol": "#include <vector>\nstruct Matrix { int width; int height; std::vector<int> data; };\nint Matrix_column_of_min_value_in_row(const Matrix *m, int row, int col_start, int col_end) {\n  int best = col_start;\n  for (int c = col_start + 1; c < col_end; ++c)\n    if (m->data[row * m->width + c] < m->data[row * m->width + best]) best = c;\n  return best;\n}",
+   "test": "#include <cassert>\nint main(){ Matrix m{4,1,{7,3,3,9}}; assert(Matrix_column_of_min_value_in_row(&m,0,0,4)==1); assert(Matrix_column_of_min_value_in_row(&m,0,2,4)==2); }",
+   "why": "Tie-breaking rules like this are where autograder points go. Write an edge-case test for every tie rule in a spec."
+  },
+  {
+   "id": "fraction",
+   "t": "Fraction Class with a Representation Invariant",
+   "topic": "adt",
+   "diff": "Medium",
+   "cite": "§11.1 Representation Invariants, p.58; §15.3 Constructors, p.80; §23.1 Operator Overloading, p.138",
+   "prompt": "Write class Fraction storing num/den. Invariant: den > 0 and gcd(|num|, den) == 1. Provide a constructor (REQUIRES den != 0), getters, operator+, operator== and operator<<.",
+   "ex": "Fraction(2, -4)  prints  -1/2\nFraction(1,3) + Fraction(1,6) == Fraction(1,2)",
+   "starter": "#include <iostream>\nclass Fraction {\npublic:\n  Fraction(int n, int d);\n  int num() const; int den() const;\nprivate:\n  int n, d;\n  void normalize();\n};",
+   "hints": [
+    "Every constructor must establish the invariant; every member function may assume it.",
+    "operator+ can be a non-member that uses the public getters."
+   ],
+   "sol": "#include <iostream>\n#include <numeric>\n#include <cstdlib>\nclass Fraction {\npublic:\n  Fraction(int n_in, int d_in) : n(n_in), d(d_in) { normalize(); }\n  int num() const { return n; }\n  int den() const { return d; }\nprivate:\n  int n, d;\n  void normalize() {\n    if (d < 0) { n = -n; d = -d; }\n    int g = std::gcd(std::abs(n), d);\n    if (g) { n /= g; d /= g; }\n  }\n};\nFraction operator+(const Fraction &a, const Fraction &b) {\n  return Fraction(a.num() * b.den() + b.num() * a.den(), a.den() * b.den());\n}\nbool operator==(const Fraction &a, const Fraction &b) { return a.num() == b.num() && a.den() == b.den(); }\nstd::ostream &operator<<(std::ostream &os, const Fraction &f) { return os << f.num() << \"/\" << f.den(); }",
+   "test": "#include <cassert>\n#include <sstream>\nint main(){ std::ostringstream s; s<<Fraction(2,-4); assert(s.str()==\"-1/2\"); assert(Fraction(1,3)+Fraction(1,6)==Fraction(1,2)); assert(Fraction(0,5)==Fraction(0,1)); }",
+   "why": "operator<< returns the stream by reference so calls can chain: (cout << a) << b. Returning by value would try to copy a stream, which is not allowed."
+  },
+  {
+   "id": "bank",
+   "t": "Account Class: const Correctness",
+   "topic": "adt",
+   "diff": "Easy",
+   "cite": "§9 The const Keyword, p.43; §15.5 Get and Set Functions, p.84; §15.6 Information Hiding, p.86",
+   "prompt": "Write class Account with a private balance in cents. deposit(int) and withdraw(int) return false (and change nothing) for invalid amounts or overdrafts. balance() is a const member. Write a non-member function total(const std::vector<Account>&) to prove the const member is callable on const objects.",
+   "ex": "Account a; a.deposit(500); a.withdraw(800) -> false; a.balance() -> 500",
+   "starter": "#include <vector>\nclass Account {\npublic:\n  bool deposit(int cents);\n  bool withdraw(int cents);\n  int balance() const;\nprivate:\n  int cents = 0;\n};",
+   "hints": [
+    "Remove const from balance() and watch total() fail to compile: a const object only allows const members."
+   ],
+   "sol": "#include <vector>\nclass Account {\npublic:\n  bool deposit(int c) { if (c <= 0) return false; cents += c; return true; }\n  bool withdraw(int c) { if (c <= 0 || c > cents) return false; cents -= c; return true; }\n  int balance() const { return cents; }\nprivate:\n  int cents = 0;\n};\nint total(const std::vector<Account> &v) { int s = 0; for (const Account &a : v) s += a.balance(); return s; }",
+   "test": "#include <cassert>\nint main(){ Account a; assert(a.deposit(500)); assert(!a.withdraw(800)); assert(a.balance()==500); assert(!a.deposit(-1)); std::vector<Account> v(2,a); assert(total(v)==1000); }",
+   "why": "A const member function receives this as const Account *. That is the whole mechanism; const is part of the function's type."
+  },
+  {
+   "id": "shapes",
+   "t": "Abstract Shape Hierarchy",
+   "topic": "oop",
+   "diff": "Medium",
+   "cite": "§17.2 Subtype Polymorphism, p.99; §17.3 Static and Dynamic Binding, p.101; §17.7 Abstract Classes and Interfaces, p.106; §27.6 Destructors and Polymorphism, p.182",
+   "prompt": "Write an abstract class Shape with pure virtual area() and name(), and a virtual destructor. Derive Circle and Rect. Write total_area(const std::vector<Shape*>&) and largest(...) returning the Shape* with the biggest area.",
+   "ex": "{Circle(1), Rect(2,3)}  ->  total ≈ 9.14159, largest name \"rect\"",
+   "starter": "#include <vector>\n#include <string>\nclass Shape {\npublic:\n  virtual double area() const = 0;\n  virtual std::string name() const = 0;\n  virtual ~Shape() {}\n};",
+   "hints": [
+    "override on derived functions makes the compiler check that you really override.",
+    "Delete through Shape* needs the virtual destructor, or derived destructors are skipped."
+   ],
+   "sol": "#include <vector>\n#include <string>\nclass Shape {\npublic:\n  virtual double area() const = 0;\n  virtual std::string name() const = 0;\n  virtual ~Shape() {}\n};\nclass Circle : public Shape {\npublic:\n  explicit Circle(double r) : r(r) {}\n  double area() const override { return 3.14159265358979 * r * r; }\n  std::string name() const override { return \"circle\"; }\nprivate: double r;\n};\nclass Rect : public Shape {\npublic:\n  Rect(double w, double h) : w(w), h(h) {}\n  double area() const override { return w * h; }\n  std::string name() const override { return \"rect\"; }\nprivate: double w, h;\n};\ndouble total_area(const std::vector<Shape*> &v) { double s = 0; for (Shape *p : v) s += p->area(); return s; }\nShape *largest(const std::vector<Shape*> &v) {\n  Shape *best = nullptr;\n  for (Shape *p : v) if (!best || p->area() > best->area()) best = p;\n  return best;\n}",
+   "test": "#include <cassert>\n#include <cmath>\nint main(){ std::vector<Shape*> v{new Circle(1), new Rect(2,3)}; assert(std::fabs(total_area(v)-9.14159265)<1e-6); assert(largest(v)->name()==\"rect\"); for(Shape*p:v) delete p; }",
+   "why": "A vector<Shape> would slice every object down to a Shape and cannot even exist for an abstract class. Polymorphism in C++ needs indirection: pointers or references."
+  },
+  {
+   "id": "factory",
+   "t": "Factory Function",
+   "topic": "oop",
+   "diff": "Easy",
+   "cite": "§23.3 The Factory Pattern, p.149",
+   "prompt": "Write Animal *Animal_factory(const std::string &kind) that returns a new Dog or Cat (speak() returns \"woof\" / \"meow\"), or nullptr for unknown kinds. The caller owns the result and must delete it.",
+   "ex": "Animal *a = Animal_factory(\"dog\"); a->speak() -> \"woof\"; delete a;",
+   "starter": "#include <string>\nclass Animal { public: virtual std::string speak() const = 0; virtual ~Animal() {} };",
+   "hints": [
+    "The caller sees only Animal: the concrete classes can stay hidden in the .cpp file. Project 3 builds players this way."
+   ],
+   "sol": "#include <string>\nclass Animal { public: virtual std::string speak() const = 0; virtual ~Animal() {} };\nclass Dog : public Animal { public: std::string speak() const override { return \"woof\"; } };\nclass Cat : public Animal { public: std::string speak() const override { return \"meow\"; } };\nAnimal *Animal_factory(const std::string &kind) {\n  if (kind == \"dog\") return new Dog;\n  if (kind == \"cat\") return new Cat;\n  return nullptr;\n}",
+   "test": "#include <cassert>\nint main(){ Animal*a=Animal_factory(\"dog\"); Animal*c=Animal_factory(\"cat\"); assert(a->speak()==\"woof\"&&c->speak()==\"meow\"); assert(!Animal_factory(\"cow\")); delete a; delete c; }",
+   "why": "Returning by pointer to a heap object is what lets the dynamic type outlive the factory's stack frame."
+  },
+  {
+   "id": "generic-max",
+   "t": "Generic max_element over Iterators",
+   "topic": "templates",
+   "diff": "Medium",
+   "cite": "§23.2 Function Templates, p.144; §29.3 Generic Iterator Functions, p.207",
+   "prompt": "Write template <typename Iter> Iter max_elt(Iter begin, Iter end): return an iterator to the first largest element, or end for an empty range. It must work for raw arrays, vectors and lists.",
+   "ex": "int a[] = {3, 9, 2, 9}; *max_elt(a, a + 4) == 9 and it points at index 1",
+   "starter": "template <typename Iter>\nIter max_elt(Iter begin, Iter end) {\n}",
+   "hints": [
+    "Only use the operations every iterator has here: !=, ++, *, copy."
+   ],
+   "sol": "template <typename Iter>\nIter max_elt(Iter begin, Iter end) {\n  if (begin == end) return end;\n  Iter best = begin;\n  for (++begin; begin != end; ++begin)\n    if (*best < *begin) best = begin;\n  return best;\n}",
+   "test": "#include <cassert>\n#include <vector>\n#include <list>\n#include <string>\nint main(){ int a[]={3,9,2,9}; assert(max_elt(a,a+4)==a+1); std::vector<int> v; assert(max_elt(v.begin(),v.end())==v.end());\nstd::list<std::string> l{\"b\",\"c\",\"a\"}; assert(*max_elt(l.begin(),l.end())==\"c\"); }",
+   "why": "Templates are stamped out at compile time, one copy per type used. That is why template code must live in headers: the compiler needs the body at each use."
+  },
+  {
+   "id": "stack-template",
+   "t": "Stack<T> Class Template",
+   "topic": "templates",
+   "diff": "Easy",
+   "cite": "§23.2 Templates, p.140; Include Guards; Member-Function Templates",
+   "prompt": "Write template <typename T> class Stack with push, pop, top (by reference), size and empty, built on std::vector<T>. REQUIRES !empty() for pop and top.",
+   "ex": "Stack<std::string> s; s.push(\"a\"); s.push(\"b\"); s.top() -> \"b\"; s.pop(); s.size() -> 1",
+   "starter": "#include <vector>\ntemplate <typename T>\nclass Stack {\n};",
+   "hints": [
+    "Provide both T &top() and const T &top() const."
+   ],
+   "sol": "#include <vector>\n#include <cassert>\ntemplate <typename T>\nclass Stack {\npublic:\n  void push(const T &x) { v.push_back(x); }\n  void pop() { assert(!empty()); v.pop_back(); }\n  T &top() { assert(!empty()); return v.back(); }\n  const T &top() const { assert(!empty()); return v.back(); }\n  int size() const { return v.size(); }\n  bool empty() const { return v.empty(); }\nprivate:\n  std::vector<T> v;\n};",
+   "test": "#include <string>\nint main(){ Stack<std::string> s; s.push(\"a\"); s.push(\"b\"); assert(s.top()==\"b\"); s.top()=\"z\"; assert(s.top()==\"z\"); s.pop(); assert(s.size()==1); const Stack<std::string>&c=s; assert(c.top()==\"a\"); }",
+   "why": "Overloading on const lets one name give write access on mutable stacks and read-only access on const ones."
+  },
+  {
+   "id": "vec2",
+   "t": "Vec2 with Operators",
+   "topic": "templates",
+   "diff": "Easy",
+   "cite": "§23.1 Operator Overloading, p.138",
+   "prompt": "struct Vec2 { double x, y; }. Overload +, -, scalar * (both orders), ==, += (member, returns *this by reference) and <<.",
+   "ex": "Vec2{1,2} + Vec2{3,4} == Vec2{4,6};  2 * Vec2{1,1} == Vec2{2,2}",
+   "starter": "#include <iostream>\nstruct Vec2 { double x, y; };",
+   "hints": [
+    "2 * v needs a non-member operator*(double, Vec2): the left operand is not a Vec2."
+   ],
+   "sol": "#include <iostream>\nstruct Vec2 {\n  double x, y;\n  Vec2 &operator+=(const Vec2 &o) { x += o.x; y += o.y; return *this; }\n};\nVec2 operator+(Vec2 a, const Vec2 &b) { return a += b; }\nVec2 operator-(const Vec2 &a, const Vec2 &b) { return {a.x - b.x, a.y - b.y}; }\nVec2 operator*(double k, const Vec2 &v) { return {k * v.x, k * v.y}; }\nVec2 operator*(const Vec2 &v, double k) { return k * v; }\nbool operator==(const Vec2 &a, const Vec2 &b) { return a.x == b.x && a.y == b.y; }\nstd::ostream &operator<<(std::ostream &os, const Vec2 &v) { return os << \"(\" << v.x << \", \" << v.y << \")\"; }",
+   "test": "#include <cassert>\n#include <sstream>\nint main(){ assert((Vec2{1,2}+Vec2{3,4}==Vec2{4,6})); assert((2*Vec2{1,1}==Vec2{2,2})&&(Vec2{1,1}*3==Vec2{3,3})); Vec2 a{1,1}; (a+=Vec2{1,0})+=Vec2{0,1}; assert((a==Vec2{2,2})); std::ostringstream s; s<<a; assert(s.str()==\"(2, 2)\"); }",
+   "why": "a + b is just a call to operator+(a, b). Operators are ordinary functions with special names; overload resolution picks one exactly like any other call."
+  },
+  {
+   "id": "intvector",
+   "t": "Growable IntVector (Big Three)",
+   "topic": "memory",
+   "diff": "Hard",
+   "cite": "§26.2 Growable Set, p.168; §27.1 Copy Constructor, p.174; §27.2 Assignment Operator, p.175; §27.4 The Law of the Big Three, p.180",
+   "prompt": "Write class IntVector owning a dynamic array: push_back (double capacity when full, start at 1), operator[], size. Implement the Big Three so copies are deep and independent, self-assignment is safe, and nothing leaks.",
+   "ex": "IntVector a; a.push_back(1); IntVector b = a; b[0] = 9;  // a[0] is still 1\na = a;  // safe",
+   "starter": "class IntVector {\npublic:\n  IntVector();\n  IntVector(const IntVector &other);\n  IntVector &operator=(const IntVector &rhs);\n  ~IntVector();\n  void push_back(int x);\n  int &operator[](int i);\n  int size() const;\nprivate:\n  int *data; int cap; int n;\n};",
+   "hints": [
+    "Copy constructor: allocate a new array of other.cap and copy n elements.",
+    "Assignment: if (this == &rhs) return *this; then delete[] old, copy like the copy constructor, return *this.",
+    "Grow: new array of 2*cap, copy, delete[] old, repoint."
+   ],
+   "sol": "#include <cassert>\nclass IntVector {\npublic:\n  IntVector() : data(new int[1]), cap(1), n(0) {}\n  IntVector(const IntVector &o) : data(new int[o.cap]), cap(o.cap), n(o.n) { copy_from(o); }\n  IntVector &operator=(const IntVector &rhs) {\n    if (this == &rhs) return *this;\n    delete[] data;\n    data = new int[rhs.cap]; cap = rhs.cap; n = rhs.n;\n    copy_from(rhs);\n    return *this;\n  }\n  ~IntVector() { delete[] data; }\n  void push_back(int x) {\n    if (n == cap) grow();\n    data[n++] = x;\n  }\n  int &operator[](int i) { assert(0 <= i && i < n); return data[i]; }\n  int size() const { return n; }\nprivate:\n  int *data; int cap; int n;\n  void copy_from(const IntVector &o) { for (int i = 0; i < n; ++i) data[i] = o.data[i]; }\n  void grow() {\n    int *bigger = new int[2 * cap];\n    for (int i = 0; i < n; ++i) bigger[i] = data[i];\n    delete[] data; data = bigger; cap *= 2;\n  }\n};",
+   "test": "int main(){ IntVector a; for(int i=0;i<100;++i) a.push_back(i); IntVector b=a; b[0]=9; assert(a[0]==0&&b[0]==9&&b.size()==100);\nIntVector c; c=a; c[99]=-1; assert(a[99]==99); a=a; assert(a[5]==5); }",
+   "why": "The compiler-generated copy constructor copies the pointer, not the array: two objects then delete[] the same block. The simulator Big Three lab shows exactly that double delete."
+  },
+  {
+   "id": "mystring",
+   "t": "Mini String Class",
+   "topic": "memory",
+   "diff": "Hard",
+   "cite": "§19.1 C-Style Strings, p.120; §27.3 Shallow and Deep Copies, p.176; §27.5 Example: Calls to the Big Three, p.180",
+   "prompt": "Write class Str wrapping a heap C-string: Str(const char*), size(), c_str(), operator+= (append), and the Big Three.",
+   "ex": "Str s(\"ab\"); Str t = s; t += \"cd\";  // s is \"ab\", t is \"abcd\"",
+   "starter": "#include <cstring>\nclass Str {\npublic:\n  Str(const char *s = \"\");\n  // Big Three\n  Str &operator+=(const char *more);\n  const char *c_str() const;\n  int size() const;\nprivate:\n  char *buf; int len;\n};",
+   "hints": [
+    "Always allocate len + 1 chars for the terminator.",
+    "A neat assignment operator: copy-construct a temporary, then swap members with it (beyond the notes, but standard)."
+   ],
+   "sol": "#include <cstring>\n#include <utility>\nclass Str {\npublic:\n  Str(const char *s = \"\") : buf(new char[std::strlen(s) + 1]), len(std::strlen(s)) { std::strcpy(buf, s); }\n  Str(const Str &o) : Str(o.buf) {}\n  Str &operator=(const Str &rhs) {\n    if (this != &rhs) { Str tmp(rhs); std::swap(buf, tmp.buf); std::swap(len, tmp.len); }\n    return *this;\n  }\n  ~Str() { delete[] buf; }\n  Str &operator+=(const char *more) {\n    int m = std::strlen(more);\n    char *nb = new char[len + m + 1];\n    std::strcpy(nb, buf); std::strcpy(nb + len, more);\n    delete[] buf; buf = nb; len += m;\n    return *this;\n  }\n  const char *c_str() const { return buf; }\n  int size() const { return len; }\nprivate:\n  char *buf; int len;\n};",
+   "test": "#include <cassert>\nint main(){ Str s(\"ab\"); Str t=s; t+=\"cd\"; assert(!std::strcmp(s.c_str(),\"ab\")&&!std::strcmp(t.c_str(),\"abcd\")&&t.size()==4); s=t; s=s; assert(!std::strcmp(s.c_str(),\"abcd\")); Str e; assert(e.size()==0); }",
+   "why": "In copy-and-swap, the old buffer ends up in tmp and is freed by tmp's destructor at the closing brace: RAII doing cleanup for you."
+  },
+  {
+   "id": "ptr-container",
+   "t": "Deep-Copy a Container of Pointers",
+   "topic": "memory",
+   "diff": "Medium",
+   "cite": "§39 Containers of Pointers, p.297; §39.2 Containers of Polymorphic Objects, p.302",
+   "prompt": "class Zoo owns a std::vector<Animal*> of heap objects. Give Animal a virtual clone(). Implement Zoo's copy constructor and destructor so copying a Zoo copies the animals.",
+   "ex": "Zoo z; z.add(new Dog); Zoo y = z;  // y holds its own Dog",
+   "starter": "#include <vector>\n#include <string>\nclass Animal { public: virtual Animal *clone() const = 0; virtual std::string speak() const = 0; virtual ~Animal() {} };",
+   "hints": [
+    "vector's own copy only copies the pointers. You must call clone() on each.",
+    "clone() returns new Dog(*this): the copy constructor of the dynamic type."
+   ],
+   "sol": "#include <vector>\n#include <string>\nclass Animal { public: virtual Animal *clone() const = 0; virtual std::string speak() const = 0; virtual ~Animal() {} };\nclass Dog : public Animal { public: Animal *clone() const override { return new Dog(*this); } std::string speak() const override { return \"woof\"; } };\nclass Zoo {\npublic:\n  Zoo() {}\n  Zoo(const Zoo &o) { for (Animal *a : o.v) v.push_back(a->clone()); }\n  Zoo &operator=(const Zoo &rhs) {\n    if (this == &rhs) return *this;\n    clear(); for (Animal *a : rhs.v) v.push_back(a->clone());\n    return *this;\n  }\n  ~Zoo() { clear(); }\n  void add(Animal *a) { v.push_back(a); }\n  Animal *get(int i) const { return v[i]; }\nprivate:\n  std::vector<Animal*> v;\n  void clear() { for (Animal *a : v) delete a; v.clear(); }\n};",
+   "test": "#include <cassert>\nint main(){ Zoo z; z.add(new Dog); Zoo y=z; assert(y.get(0)!=z.get(0)&&y.get(0)->speak()==\"woof\"); Zoo w; w=y; w=w; }",
+   "why": "clone() is a virtual copy constructor: C++ constructors cannot be virtual, so this pattern dispatches on the dynamic type first."
+  },
+  {
+   "id": "ll-reverse",
+   "t": "Reverse a Linked List",
+   "topic": "lists",
+   "diff": "Easy",
+   "cite": "§28 Linked Lists, p.186; §28.1 Traversing a Linked List, p.192",
+   "prompt": "Reverse a singly linked list in place by re-pointing next pointers. Return the new first node. No new nodes.",
+   "ex": "1 -> 2 -> 3 -> null  becomes  3 -> 2 -> 1 -> null",
+   "starter": "struct Node { int datum; Node *next; };\nNode *reverse(Node *first) {\n}",
+   "hints": [
+    "Three pointers: prev, cur, next. Save cur->next before overwriting it."
+   ],
+   "sol": "struct Node { int datum; Node *next; };\nNode *reverse(Node *first) {\n  Node *prev = nullptr;\n  while (first) { Node *nx = first->next; first->next = prev; prev = first; first = nx; }\n  return prev;\n}",
+   "test": "#include <cassert>\nint main(){ Node c{3,nullptr}, b{2,&c}, a{1,&b}; Node *r=reverse(&a); assert(r==&c&&c.next==&b&&b.next==&a&&a.next==nullptr); assert(reverse(nullptr)==nullptr); }",
+   "why": "Losing the only pointer to the rest of the list orphans those nodes: a memory leak, because nothing can delete them any more."
+  },
+  {
+   "id": "ll-merge",
+   "t": "Merge Two Sorted Lists",
+   "topic": "lists",
+   "diff": "Easy",
+   "cite": "§28 Linked Lists, p.186",
+   "prompt": "Splice two sorted lists into one sorted list and return its first node. Reuse the existing nodes.",
+   "ex": "1->3->5 and 2->4  ->  1->2->3->4->5",
+   "starter": "struct Node { int datum; Node *next; };\nNode *merge(Node *a, Node *b) {\n}",
+   "hints": [
+    "A local dummy Node removes the special case for the first node.",
+    "Node **tail is a neat alternative: a pointer to the next pointer to fill."
+   ],
+   "sol": "struct Node { int datum; Node *next; };\nNode *merge(Node *a, Node *b) {\n  Node dummy{0, nullptr};\n  Node *tail = &dummy;\n  while (a && b) {\n    Node *&take = (b->datum < a->datum) ? b : a;\n    tail->next = take; tail = take; take = take->next;\n  }\n  tail->next = a ? a : b;\n  return dummy.next;\n}",
+   "test": "#include <cassert>\nint main(){ Node a3{5,nullptr},a2{3,&a3},a1{1,&a2},b2{4,nullptr},b1{2,&b2}; Node*m=merge(&a1,&b1); int e=1; for(Node*p=m;p;p=p->next) assert(p->datum==e++); assert(e==6); }",
+   "why": "Node *&take is a reference to a pointer: assigning take advances whichever of a or b was chosen. Reading pointer-to-pointer types is a core 280 skill."
+  },
+  {
+   "id": "ll-cycle",
+   "t": "Detect a Cycle",
+   "topic": "lists",
+   "diff": "Medium",
+   "cite": "§28.1 Traversing a Linked List, p.192",
+   "prompt": "Return true if following next pointers from first ever revisits a node. O(1) extra memory.",
+   "ex": "1->2->3->(back to 2)  ->  true",
+   "starter": "struct Node { int datum; Node *next; };\nbool has_cycle(const Node *first) {\n}",
+   "hints": [
+    "Floyd: slow moves 1, fast moves 2. If they meet, there is a cycle."
+   ],
+   "sol": "struct Node { int datum; Node *next; };\nbool has_cycle(const Node *first) {\n  const Node *slow = first, *fast = first;\n  while (fast && fast->next) {\n    slow = slow->next; fast = fast->next->next;\n    if (slow == fast) return true;\n  }\n  return false;\n}",
+   "test": "#include <cassert>\nint main(){ Node c{3,nullptr}, b{2,&c}, a{1,&b}; assert(!has_cycle(&a)); c.next=&b; assert(has_cycle(&a)); assert(!has_cycle(nullptr)); }",
+   "why": "Pointer equality compares addresses: two nodes with equal datum are still different objects."
+  },
+  {
+   "id": "ll-nth",
+   "t": "Remove n-th Node from End",
+   "topic": "lists",
+   "diff": "Medium",
+   "cite": "§28 Linked Lists, p.186; §25.4 The new and delete Operators, p.158",
+   "prompt": "Nodes were allocated with new. Remove and delete the n-th node from the end (n ≥ 1, n ≤ length). Return the new first node.",
+   "ex": "1->2->3->4->5, n = 2  ->  1->2->3->5",
+   "starter": "struct Node { int datum; Node *next; };\nNode *remove_nth_from_end(Node *first, int n) {\n}",
+   "hints": [
+    "Advance a lead pointer n nodes, then move both until lead hits the end.",
+    "Use Node **link so removing the first node is not a special case."
+   ],
+   "sol": "struct Node { int datum; Node *next; };\nNode *remove_nth_from_end(Node *first, int n) {\n  Node *lead = first;\n  for (int i = 0; i < n; ++i) lead = lead->next;\n  Node **link = &first;\n  while (lead) { lead = lead->next; link = &(*link)->next; }\n  Node *victim = *link;\n  *link = victim->next;\n  delete victim;\n  return first;\n}",
+   "test": "#include <cassert>\nNode *build(int n){ Node*f=nullptr; for(int i=n;i>=1;--i) f=new Node{i,f}; return f; }\nvoid destroy(Node*f){ while(f){Node*n=f->next; delete f; f=n;} }\nint main(){ Node*f=remove_nth_from_end(build(5),2); int e[]={1,2,3,5},i=0; for(Node*p=f;p;p=p->next) assert(p->datum==e[i++]); assert(i==4); destroy(f);\nNode*g=remove_nth_from_end(build(1),1); assert(g==nullptr); }",
+   "why": "Run this under AddressSanitizer: forget the delete and it reports a leak; delete and then read victim->next and it reports use-after-free."
+  },
+  {
+   "id": "dll-erase",
+   "t": "Doubly Linked List: erase(iterator)",
+   "topic": "lists",
+   "diff": "Hard",
+   "cite": "§28.2 Linked List Big Three, p.193; §28.3 Insertion and Removal at the End; §29 Implementing Iterators, p.199; §29.4 Iterator Invalidation, p.209",
+   "prompt": "Given the List<T> below (first, last, size), implement Iterator erase(Iterator it) that removes the node at it and returns an iterator to the node after it. Fix prev/next of neighbors and first/last. This is the heart of Project 5 (Text Editor).",
+   "ex": "{1,2,3}: erase(begin) -> returns iterator to 2, list {2,3}\nerase(iterator to 3) -> returns end(), last now 2",
+   "starter": "template <typename T>\nclass List {\n  struct Node { Node *next; Node *prev; T datum; };\n  Node *first = nullptr, *last = nullptr; int n = 0;\npublic:\n  class Iterator { /* Node *node; ++, *, == */ };\n  Iterator erase(Iterator it);\n};",
+   "hints": [
+    "Four cases: only node, first node, last node, middle. Or handle prev and next independently: if (prev) prev->next = next; else first = next; and the mirror for next.",
+    "it is invalid after erase: return a fresh iterator."
+   ],
+   "sol": "#include <cassert>\ntemplate <typename T>\nclass List {\n  struct Node { Node *next; Node *prev; T datum; };\n  Node *first = nullptr, *last = nullptr; int n = 0;\npublic:\n  class Iterator {\n    friend class List;\n    Node *node = nullptr;\n    explicit Iterator(Node *p) : node(p) {}\n  public:\n    Iterator() {}\n    T &operator*() const { assert(node); return node->datum; }\n    Iterator &operator++() { assert(node); node = node->next; return *this; }\n    bool operator==(Iterator o) const { return node == o.node; }\n    bool operator!=(Iterator o) const { return node != o.node; }\n  };\n  Iterator begin() const { return Iterator(first); }\n  Iterator end() const { return Iterator(); }\n  int size() const { return n; }\n  void push_back(const T &x) {\n    Node *p = new Node{nullptr, last, x};\n    if (last) last->next = p; else first = p;\n    last = p; ++n;\n  }\n  Iterator erase(Iterator it) {\n    Node *p = it.node; assert(p);\n    Node *nx = p->next, *pv = p->prev;\n    if (pv) pv->next = nx; else first = nx;\n    if (nx) nx->prev = pv; else last = pv;\n    delete p; --n;\n    return Iterator(nx);\n  }\n  List() {}\n  List(const List &) = delete;\n  List &operator=(const List &) = delete;\n  ~List() { while (first) erase(begin()); }\n};",
+   "test": "int main(){ List<int> l; for(int i=1;i<=3;++i) l.push_back(i); auto it=l.erase(l.begin()); assert(*it==2&&l.size()==2);\n++it; it=l.erase(it); assert(it==l.end()); l.push_back(7); auto b=l.begin(); assert(*b==2&&*++b==7); }",
+   "why": "The Iterator holds a Node* but the user cannot see Node: friend lets List build iterators while the constructor stays private. Same design as the course List."
+  },
+  {
+   "id": "functor-count",
+   "t": "Functor + Generic count_if",
+   "topic": "functors",
+   "diff": "Easy",
+   "cite": "§30.3 Functors, p.217; §30.5 Iterating over a Sequence, p.222",
+   "prompt": "Write a functor GreaterThan (stores a threshold, operator() returns x > threshold) and a template count_if_my(Iter b, Iter e, Pred p).",
+   "ex": "count_if_my(v.begin(), v.end(), GreaterThan(3)) on {1,5,3,7} -> 2",
+   "starter": "class GreaterThan {\n};\ntemplate <typename Iter, typename Pred>\nint count_if_my(Iter b, Iter e, Pred p) {\n}",
+   "hints": [
+    "A functor is an object with operator(). Unlike a function pointer it can carry state (the threshold)."
+   ],
+   "sol": "class GreaterThan {\npublic:\n  explicit GreaterThan(int t) : t(t) {}\n  bool operator()(int x) const { return x > t; }\nprivate: int t;\n};\ntemplate <typename Iter, typename Pred>\nint count_if_my(Iter b, Iter e, Pred p) { int n = 0; for (; b != e; ++b) if (p(*b)) ++n; return n; }",
+   "test": "#include <cassert>\n#include <vector>\nbool is_odd(int x){ return x%2; }\nint main(){ std::vector<int> v{1,5,3,7}; assert(count_if_my(v.begin(),v.end(),GreaterThan(3))==2); assert(count_if_my(v.begin(),v.end(),is_odd)==4); }",
+   "why": "Passing is_odd works too: the template deduces Pred as bool(*)(int), a function-pointer type (§30.1)."
+  },
+  {
+   "id": "comparator",
+   "t": "Comparator: Sort People",
+   "topic": "functors",
+   "diff": "Easy",
+   "cite": "§30.4 Comparators, p.220",
+   "prompt": "Sort a vector<Person> by age ascending, breaking ties by name alphabetically. Write the comparator as a functor class.",
+   "ex": "{(\"bo\",20),(\"al\",20),(\"cy\",18)}  ->  cy, al, bo",
+   "starter": "#include <string>\n#include <vector>\nstruct Person { std::string name; int age; };\nclass ByAgeThenName {\n};",
+   "hints": [
+    "A comparator must be a strict weak ordering: return true only when a goes strictly before b."
+   ],
+   "sol": "#include <string>\n#include <vector>\n#include <algorithm>\nstruct Person { std::string name; int age; };\nclass ByAgeThenName {\npublic:\n  bool operator()(const Person &a, const Person &b) const {\n    if (a.age != b.age) return a.age < b.age;\n    return a.name < b.name;\n  }\n};\nvoid sort_people(std::vector<Person> &v) { std::sort(v.begin(), v.end(), ByAgeThenName()); }",
+   "test": "#include <cassert>\nint main(){ std::vector<Person> v{{\"bo\",20},{\"al\",20},{\"cy\",18}}; sort_people(v); assert(v[0].name==\"cy\"&&v[1].name==\"al\"&&v[2].name==\"bo\"); }",
+   "why": "Using <= in a comparator breaks strict weak ordering; std::sort may then read outside the range. A wrong comparator is undefined behavior, not just a wrong order."
+  },
+  {
+   "id": "tail-fact",
+   "t": "Tail-Recursive Factorial and Sum",
+   "topic": "recursion",
+   "diff": "Easy",
+   "cite": "§32 Recursion, p.226; §32.1 Tail Recursion, p.230",
+   "prompt": "Write fact(n) and sum_to(n) recursively in tail-recursive form using an accumulator parameter.",
+   "ex": "fact(5) -> 120, sum_to(100) -> 5050",
+   "starter": "long fact(int n, long acc = 1) {}\nlong sum_to(int n, long acc = 0) {}",
+   "hints": [
+    "A call is in tail position when nothing is left to do after it returns: return fact(n - 1, acc * n);"
+   ],
+   "sol": "long fact(int n, long acc = 1) { return n <= 1 ? acc : fact(n - 1, acc * n); }\nlong sum_to(int n, long acc = 0) { return n == 0 ? acc : sum_to(n - 1, acc + n); }",
+   "test": "#include <cassert>\nint main(){ assert(fact(5)==120&&fact(0)==1); assert(sum_to(100)==5050); }",
+   "why": "With optimization on, compilers usually turn tail calls into jumps that reuse the frame, so stack depth stays constant. Watch the depth counter in the Recursion simulator."
+  },
+  {
+   "id": "subsets",
+   "t": "All Subsets (Power Set)",
+   "topic": "recursion",
+   "diff": "Medium",
+   "cite": "§32.2 Kinds of Recursion, p.232 (tree recursion)",
+   "prompt": "Return every subset of a vector of distinct ints. Order: for each element, the subsets without it come before those with it.",
+   "ex": "{1,2}  ->  {}, {2}, {1}, {1,2}",
+   "starter": "#include <vector>\nstd::vector<std::vector<int>> subsets(const std::vector<int> &v) {\n}",
+   "hints": [
+    "Helper(i, current, out): if i == size, push current. Else recurse without v[i], then push v[i], recurse, pop."
+   ],
+   "sol": "#include <vector>\nusing VV = std::vector<std::vector<int>>;\nstatic void go(const std::vector<int> &v, size_t i, std::vector<int> &cur, VV &out) {\n  if (i == v.size()) { out.push_back(cur); return; }\n  go(v, i + 1, cur, out);\n  cur.push_back(v[i]); go(v, i + 1, cur, out); cur.pop_back();\n}\nVV subsets(const std::vector<int> &v) { VV out; std::vector<int> cur; go(v, 0, cur, out); return out; }",
+   "test": "#include <cassert>\nint main(){ auto s=subsets({1,2}); VV e{{},{2},{1},{1,2}}; assert(s==e); assert(subsets({1,2,3,4}).size()==16); }",
+   "why": "Two recursive calls per frame make this tree recursion: 2^n leaves. Passing cur by reference and undoing (pop_back) avoids copying it at every level."
+  },
+  {
+   "id": "hanoi",
+   "t": "Tower of Hanoi",
+   "topic": "recursion",
+   "diff": "Medium",
+   "cite": "§38.2 Tower of Hanoi, p.291",
+   "prompt": "Return the list of moves (from, to) that moves n disks from peg 1 to peg 3.",
+   "ex": "n = 2  ->  (1,2) (1,3) (2,3)",
+   "starter": "#include <vector>\n#include <utility>\nstd::vector<std::pair<int,int>> hanoi(int n) {\n}",
+   "hints": [
+    "Move n-1 to the spare, move the largest, move n-1 onto it. The spare is 6 - from - to."
+   ],
+   "sol": "#include <vector>\n#include <utility>\nusing Moves = std::vector<std::pair<int,int>>;\nstatic void move(int n, int from, int to, Moves &out) {\n  if (n == 0) return;\n  int spare = 6 - from - to;\n  move(n - 1, from, spare, out);\n  out.push_back({from, to});\n  move(n - 1, spare, to, out);\n}\nMoves hanoi(int n) { Moves out; move(n, 1, 3, out); return out; }",
+   "test": "#include <cassert>\nint main(){ Moves m=hanoi(2); assert((m==Moves{{1,2},{1,3},{2,3}})); assert(hanoi(10).size()==1023); }",
+   "why": "The recursion depth is n but the number of calls is 2^n − 1: depth decides stack use, call count decides time."
+  },
+  {
+   "id": "change",
+   "t": "Counting Change",
+   "topic": "recursion",
+   "diff": "Medium",
+   "cite": "§38.3 Counting Change, p.293",
+   "prompt": "Count the ways to make amount from coin kinds (unlimited of each). Order of coins does not matter.",
+   "ex": "amount 5, coins {1,2,5} -> 4",
+   "starter": "#include <vector>\nint count_change(int amount, const std::vector<int> &coins, int k = 0) {\n}",
+   "hints": [
+    "Either use coin k at least once (amount − coins[k], same k) or never use it (k + 1).",
+    "Base cases: amount == 0 → 1; amount < 0 or k == size → 0."
+   ],
+   "sol": "#include <vector>\nint count_change(int amount, const std::vector<int> &coins, int k = 0) {\n  if (amount == 0) return 1;\n  if (amount < 0 || k == (int)coins.size()) return 0;\n  return count_change(amount - coins[k], coins, k) + count_change(amount, coins, k + 1);\n}",
+   "test": "#include <cassert>\nint main(){ assert(count_change(5,{1,2,5})==4); assert(count_change(3,{2})==0); assert(count_change(100,{50,25,10,5,1})==292); }",
+   "why": "Choosing between 'use it' and 'skip it' is the pattern behind most combinatorial recursion and, later, dynamic programming."
+  },
+  {
+   "id": "tree-basics",
+   "t": "Tree size, height, contains",
+   "topic": "trees",
+   "diff": "Easy",
+   "cite": "§33.2 Trees, p.236",
+   "prompt": "Write size, height (empty tree has height 0) and contains for a binary tree (not necessarily a BST). Use structural recursion: an empty tree is nullptr.",
+   "ex": "    5\n   / \\\n  3   8      size 4, height 3, contains(7) false\n       \\\n        9",
+   "starter": "struct Node { int datum; Node *left; Node *right; };\nint size(const Node *t) {}\nint height(const Node *t) {}\nbool contains(const Node *t, int x) {}",
+   "hints": [
+    "Each answers the empty case first, then combines answers from left and right."
+   ],
+   "sol": "struct Node { int datum; Node *left; Node *right; };\nint size(const Node *t) { return t ? 1 + size(t->left) + size(t->right) : 0; }\nint height(const Node *t) {\n  if (!t) return 0;\n  int l = height(t->left), r = height(t->right);\n  return 1 + (l > r ? l : r);\n}\nbool contains(const Node *t, int x) { return t && (t->datum == x || contains(t->left, x) || contains(t->right, x)); }",
+   "test": "#include <cassert>\nint main(){ Node n9{9,0,0}, n8{8,0,&n9}, n3{3,0,0}, n5{5,&n3,&n8}; assert(size(&n5)==4&&height(&n5)==3&&!contains(&n5,7)&&contains(&n5,9)); assert(height(nullptr)==0); }",
+   "why": "These are the size_impl / height_impl helpers of Project 6 (Map). The public BST member calls a static helper that takes a Node*, because the recursion is on subtrees, not on the BST object."
+  },
+  {
+   "id": "bst-valid",
+   "t": "Validate the BST Sorting Invariant",
+   "topic": "trees",
+   "diff": "Medium",
+   "cite": "§34 Binary Search Trees, p.241; §34.1 The BinarySearchTree Interface, p.243",
+   "prompt": "Return true if every node's datum is greater than everything in its left subtree and less than everything in its right subtree (no duplicates).",
+   "ex": "  5\n / \\\n3   8   valid\n   /\n  4     invalid: 4 is right of 5 but smaller",
+   "starter": "struct Node { int datum; Node *left; Node *right; };\nbool check_sorting_invariant(const Node *t) {\n}",
+   "hints": [
+    "Checking only children is the classic bug. Pass down the allowed range (lo, hi), or check that an in-order walk is strictly increasing."
+   ],
+   "sol": "struct Node { int datum; Node *left; Node *right; };\nstatic bool ok(const Node *t, const int *lo, const int *hi) {\n  if (!t) return true;\n  if ((lo && t->datum <= *lo) || (hi && t->datum >= *hi)) return false;\n  return ok(t->left, lo, &t->datum) && ok(t->right, &t->datum, hi);\n}\nbool check_sorting_invariant(const Node *t) { return ok(t, nullptr, nullptr); }",
+   "test": "#include <cassert>\nint main(){ Node n3{3,0,0}, n8{8,0,0}, n5{5,&n3,&n8}; assert(check_sorting_invariant(&n5)); Node n4{4,0,0}; n8.left=&n4; assert(!check_sorting_invariant(&n5)); n4.datum=6; assert(check_sorting_invariant(&n5)); }",
+   "why": "Using const int * as 'maybe a bound' is a C idiom: nullptr means no bound. It avoids picking INT_MIN as a fake sentinel."
+  },
+  {
+   "id": "bst-mgt",
+   "t": "min_greater_than in a BST",
+   "topic": "trees",
+   "diff": "Medium",
+   "cite": "§34 Binary Search Trees, p.241",
+   "prompt": "Return the node holding the smallest value strictly greater than x, or nullptr. Run in O(height).",
+   "ex": "BST {2,5,7,9}: min_greater_than(5) -> 7, (9) -> nullptr, (0) -> 2",
+   "starter": "struct Node { int datum; Node *left; Node *right; };\nconst Node *min_greater_than(const Node *t, int x) {\n}",
+   "hints": [
+    "If t->datum <= x, the answer must be in the right subtree.",
+    "Else t is a candidate, but something in the left subtree might be smaller and still > x."
+   ],
+   "sol": "struct Node { int datum; Node *left; Node *right; };\nconst Node *min_greater_than(const Node *t, int x) {\n  if (!t) return nullptr;\n  if (t->datum <= x) return min_greater_than(t->right, x);\n  const Node *l = min_greater_than(t->left, x);\n  return l ? l : t;\n}",
+   "test": "#include <cassert>\nint main(){ Node n2{2,0,0}, n9{9,0,0}, n7{7,0,&n9}, n5{5,&n2,&n7}; assert(min_greater_than(&n5,5)==&n7&&!min_greater_than(&n5,9)&&min_greater_than(&n5,0)==&n2&&min_greater_than(&n5,6)==&n7); }",
+   "why": "Only one branch is followed per level, so the work is O(height): O(log n) when balanced, O(n) when the tree is a stick."
+  },
+  {
+   "id": "bst-inorder",
+   "t": "In-order Traversal into a Vector",
+   "topic": "trees",
+   "diff": "Easy",
+   "cite": "§33.2 Tree Traversals, p.239",
+   "prompt": "Append the values of a tree to out in in-order, pre-order and post-order (three functions).",
+   "ex": "  2\n / \\\n1   3   in: 1 2 3   pre: 2 1 3   post: 1 3 2",
+   "starter": "struct Node { int datum; Node *left; Node *right; };\n#include <vector>\nvoid inorder(const Node *t, std::vector<int> &out) {}",
+   "hints": [
+    "The only difference between the three is where 'visit' goes relative to the two recursive calls."
+   ],
+   "sol": "struct Node { int datum; Node *left; Node *right; };\n#include <vector>\nvoid inorder(const Node *t, std::vector<int> &out) { if (!t) return; inorder(t->left, out); out.push_back(t->datum); inorder(t->right, out); }\nvoid preorder(const Node *t, std::vector<int> &out) { if (!t) return; out.push_back(t->datum); preorder(t->left, out); preorder(t->right, out); }\nvoid postorder(const Node *t, std::vector<int> &out) { if (!t) return; postorder(t->left, out); postorder(t->right, out); out.push_back(t->datum); }",
+   "test": "#include <cassert>\nint main(){ Node a{1,0,0}, c{3,0,0}, b{2,&a,&c}; std::vector<int> i,p,q; inorder(&b,i); preorder(&b,p); postorder(&b,q); assert((i==std::vector<int>{1,2,3})&&(p==std::vector<int>{2,1,3})&&(q==std::vector<int>{1,3,2})); }",
+   "why": "In-order on a BST yields sorted output. Pre-order is the order to copy a tree; post-order is the order to destroy one (children before parent)."
+  },
+  {
+   "id": "lca",
+   "t": "Lowest Common Ancestor in a BST",
+   "topic": "trees",
+   "diff": "Medium",
+   "cite": "§34 Binary Search Trees, p.241",
+   "prompt": "Given a BST and two values a and b that are both present, return the deepest node that has both in its subtree.",
+   "ex": "BST 6(2(0,4),8(7,9)): lca(2,8) -> 6, lca(2,4) -> 2",
+   "starter": "struct Node { int datum; Node *left; Node *right; };\nconst Node *lca(const Node *t, int a, int b) {\n}",
+   "hints": [
+    "If both are smaller, go left; both larger, go right; otherwise you are at the split point."
+   ],
+   "sol": "struct Node { int datum; Node *left; Node *right; };\nconst Node *lca(const Node *t, int a, int b) {\n  while (t) {\n    if (a < t->datum && b < t->datum) t = t->left;\n    else if (a > t->datum && b > t->datum) t = t->right;\n    else return t;\n  }\n  return nullptr;\n}",
+   "test": "#include <cassert>\nint main(){ Node n0{0,0,0},n4{4,0,0},n7{7,0,0},n9{9,0,0},n2{2,&n0,&n4},n8{8,&n7,&n9},n6{6,&n2,&n8}; assert(lca(&n6,2,8)==&n6&&lca(&n6,2,4)==&n2&&lca(&n6,7,9)==&n8); }",
+   "why": "This is tail recursion written as a loop (§32.3): when the recursive call is the last action, iteration is a direct translation."
+  },
+  {
+   "id": "word-freq",
+   "t": "Most Frequent Word",
+   "topic": "maps",
+   "diff": "Easy",
+   "cite": "§35 Maps and Pairs, p.247; §14.1 String Streams, p.73",
+   "prompt": "Split text on whitespace with an istringstream, count words in a std::map<string,int>, and return the most frequent word (alphabetically first on ties).",
+   "ex": "\"b a b a c\"  ->  \"a\"",
+   "starter": "#include <map>\n#include <sstream>\n#include <string>\nstd::string top_word(const std::string &text) {\n}",
+   "hints": [
+    "++counts[w] creates the entry with value 0 if missing.",
+    "Iterating a std::map visits keys in sorted order, so a strict > keeps the alphabetically first."
+   ],
+   "sol": "#include <map>\n#include <sstream>\n#include <string>\nstd::string top_word(const std::string &text) {\n  std::istringstream in(text);\n  std::map<std::string, int> counts;\n  std::string w;\n  while (in >> w) ++counts[w];\n  std::string best; int n = 0;\n  for (const auto &kv : counts) if (kv.second > n) { n = kv.second; best = kv.first; }\n  return best;\n}",
+   "test": "#include <cassert>\nint main(){ assert(top_word(\"b a b a c\")==\"a\"); assert(top_word(\"x\")==\"x\"); assert(top_word(\"\")==\"\"); }",
+   "why": "std::map is a balanced BST of pairs: sorted iteration and O(log n) lookup. Project 6 has you build the same thing on your own BST."
+  },
+  {
+   "id": "two-sum-map",
+   "t": "Two Sum in One Pass with a Map",
+   "topic": "maps",
+   "diff": "Medium",
+   "cite": "§35 Maps and Pairs, p.247; §21 Time Complexity, p.133",
+   "prompt": "Redo Two Sum in O(n log n) with one pass: for each value, look up target − value in a map of value → index seen so far.",
+   "ex": "{2,7,11,15}, 9 -> {0,1}",
+   "starter": "#include <map>\n#include <vector>\n#include <utility>\nstd::pair<int,int> two_sum_fast(const std::vector<int> &v, int target) {\n}",
+   "hints": [
+    "Use find() to look up: operator[] would insert missing keys."
+   ],
+   "sol": "#include <map>\n#include <vector>\n#include <utility>\nstd::pair<int,int> two_sum_fast(const std::vector<int> &v, int target) {\n  std::map<int,int> seen;\n  for (int i = 0; i < (int)v.size(); ++i) {\n    auto it = seen.find(target - v[i]);\n    if (it != seen.end()) return {it->second, i};\n    seen[v[i]] = i;\n  }\n  return {-1, -1};\n}",
+   "test": "#include <cassert>\nint main(){ assert((two_sum_fast({2,7,11,15},9)==std::pair<int,int>{0,1})); assert((two_sum_fast({3,3},6)==std::pair<int,int>{0,1})); }",
+   "why": "Trading memory for time: the map costs O(n) space but cuts the time from O(n^2)."
+  },
+  {
+   "id": "exceptions",
+   "t": "Parse with Exceptions",
+   "topic": "exceptions",
+   "diff": "Medium",
+   "cite": "§36.4 Exceptions, p.253; Exception Objects; Try/Catch Blocks; Exception Propagation",
+   "prompt": "Write class ParseError (stores a message). parse_digit(char) throws ParseError if c is not '0'–'9'. parse_number(const std::string&) builds the int and lets errors propagate. safe_parse(s, fallback) catches ParseError by reference and returns fallback.",
+   "ex": "parse_number(\"123\") -> 123\nparse_number(\"1x3\") throws ParseError\nsafe_parse(\"1x3\", -1) -> -1",
+   "starter": "#include <string>\nclass ParseError {\n};",
+   "hints": [
+    "throw ParseError(\"bad digit\"); creates an object; catch (const ParseError &e) binds to it without copying or slicing."
+   ],
+   "sol": "#include <string>\nclass ParseError {\npublic:\n  explicit ParseError(const std::string &m) : msg(m) {}\n  const std::string &what() const { return msg; }\nprivate: std::string msg;\n};\nint parse_digit(char c) {\n  if (c < '0' || c > '9') throw ParseError(std::string(\"bad digit: \") + c);\n  return c - '0';\n}\nint parse_number(const std::string &s) {\n  if (s.empty()) throw ParseError(\"empty\");\n  int n = 0;\n  for (char c : s) n = n * 10 + parse_digit(c);\n  return n;\n}\nint safe_parse(const std::string &s, int fallback) {\n  try { return parse_number(s); }\n  catch (const ParseError &e) { return fallback; }\n}",
+   "test": "#include <cassert>\nint main(){ assert(parse_number(\"123\")==123); bool threw=false; try{ parse_number(\"1x3\"); } catch(const ParseError&e){ threw = e.what()==\"bad digit: x\"; } assert(threw); assert(safe_parse(\"1x3\",-1)==-1&&safe_parse(\"\",7)==7); }",
+   "why": "When parse_digit throws, the frames of parse_digit and parse_number are popped and their locals destroyed until a matching catch is found. Destructors still run, which is why RAII stays safe under exceptions."
+  }
+ ],
+ "DRILLS": [
+  {
+   "id": "d1",
+   "topic": "basics",
+   "cite": "§8.2 Function Calls and the Call Stack, p.37",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nvoid f(int x) { x = 5; }\nvoid g(int &x) { x = 7; }\nint main() {\n  int a = 1;\n  f(a); cout << a << \" \";\n  g(a); cout << a << endl;\n}",
+   "choices": [
+    "1 7",
+    "5 7",
+    "1 1",
+    "5 5"
+   ],
+   "ans": "1 7",
+   "why": "f gets a copy in its own frame. g's x is another name for a."
+  },
+  {
+   "id": "d2",
+   "topic": "pointers",
+   "cite": "§7.1 Pointers, p.30",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nint main() {\n  int x = 3, y = 4;\n  int *p = &x;\n  int *q = p;\n  *q = 10;\n  q = &y;\n  *q += *p;\n  cout << x << \" \" << y << endl;\n}",
+   "choices": [
+    "10 14",
+    "3 14",
+    "10 4",
+    "13 14"
+   ],
+   "ans": "10 14",
+   "why": "q first aliases x, so x becomes 10. Then q points at y, and y = 4 + *p = 4 + 10."
+  },
+  {
+   "id": "d3",
+   "topic": "pointers",
+   "cite": "§18.4 More on Array Decay, p.116",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nvoid f(int arr[]) { cout << (sizeof(arr) == sizeof(int*)) << \" \"; }\nint main() {\n  int a[10];\n  cout << (sizeof(a) == 10 * sizeof(int)) << \" \";\n  f(a);\n  cout << endl;\n}",
+   "choices": [
+    "1 1",
+    "1 0",
+    "0 1",
+    "0 0"
+   ],
+   "ans": "1 1 ",
+   "display_ans": "1 1",
+   "why": "Inside main, a is a real array. As a parameter, int arr[] is a pointer, so sizeof gives the pointer size."
+  },
+  {
+   "id": "d4",
+   "topic": "pointers",
+   "cite": "§18.2 Pointer Arithmetic, p.113",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nint main() {\n  int a[] = {10, 20, 30, 40};\n  int *p = a + 1;\n  cout << *(p + 2) << \" \" << p[-1] << \" \" << (&a[3] - p) << endl;\n}",
+   "choices": [
+    "40 10 2",
+    "30 10 2",
+    "40 20 3",
+    "40 10 8"
+   ],
+   "ans": "40 10 2",
+   "why": "p[-1] is *(p - 1) = a[0]. Subtracting pointers gives a count of elements, not bytes."
+  },
+  {
+   "id": "d5",
+   "topic": "cstr",
+   "cite": "§19.1 C-Style Strings, p.120",
+   "kind": "output",
+   "code": "#include <iostream>\n#include <cstring>\nusing namespace std;\nint main() {\n  char s[] = \"hello\";\n  s[2] = '\\0';\n  cout << strlen(s) << \" \" << sizeof(s) << \" \" << s << endl;\n}",
+   "choices": [
+    "2 6 he",
+    "5 6 hello",
+    "2 5 he",
+    "2 6 hello"
+   ],
+   "ans": "2 6 he",
+   "why": "sizeof counts the whole array including the original terminator (6). strlen and cout stop at the first '\\0'."
+  },
+  {
+   "id": "d6",
+   "topic": "pointers",
+   "cite": "§8.1 Pointer Errors, p.34",
+   "kind": "ub",
+   "code": "int *make() {\n  int local = 42;\n  return &local;\n}\nint main() {\n  int *p = make();\n  return *p;\n}",
+   "choices": [
+    "Returns 42",
+    "Compile error",
+    "Undefined behavior",
+    "Returns 0"
+   ],
+   "ans": "Undefined behavior",
+   "why": "local dies when make's frame is popped. p is a dangling pointer, and reading through it is undefined behavior. g++ warns but compiles."
+  },
+  {
+   "id": "d7",
+   "topic": "adt",
+   "cite": "§9.2 Pointers and const, p.44; §9.3 const Conversions, p.45",
+   "kind": "compile",
+   "code": "int main() {\n  const int x = 3;\n  int *p = &x;\n  *p = 4;\n}",
+   "choices": [
+    "Compiles, x becomes 4",
+    "Compile error",
+    "Undefined behavior at run time",
+    "Compiles, x stays 3"
+   ],
+   "ans": "Compile error",
+   "why": "&x is const int *. Converting it to int * would drop const, which C++ refuses implicitly."
+  },
+  {
+   "id": "d8",
+   "topic": "adt",
+   "cite": "§9.2 Pointers and const, p.44",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nint main() {\n  int a = 1, b = 2;\n  const int *p = &a;   // pointer to const\n  p = &b;              // allowed?\n  int *const q = &a;   // const pointer\n  *q = 5;              // allowed?\n  cout << *p << \" \" << a << endl;\n}",
+   "choices": [
+    "2 5",
+    "1 5",
+    "Compile error",
+    "2 1"
+   ],
+   "ans": "2 5",
+   "why": "const on the left of * protects the pointee; const on the right of * protects the pointer itself. Both lines are legal."
+  },
+  {
+   "id": "d9",
+   "topic": "adt",
+   "cite": "§15.8 Member-Initialization Order, p.87",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nstruct M { M(const char *s) { cout << s; } };\nstruct A {\n  M first, second;\n  A() : second(\"2\"), first(\"1\") {}\n};\nint main() { A a; cout << endl; }",
+   "choices": [
+    "12",
+    "21",
+    "1",
+    "Compile error"
+   ],
+   "ans": "12",
+   "why": "Members are initialized in the order they are declared in the class, not the order in the initializer list. g++ -Wall warns about the mismatch (-Wreorder)."
+  },
+  {
+   "id": "d10",
+   "topic": "oop",
+   "cite": "§16.1 Ordering of Constructors and Destructors, p.93",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nstruct M { M() { cout << \"M \"; } ~M() { cout << \"~M \"; } };\nstruct B { B() { cout << \"B \"; } ~B() { cout << \"~B \"; } };\nstruct D : B { M m; D() { cout << \"D \"; } ~D() { cout << \"~D \"; } };\nint main() { D d; }",
+   "choices": [
+    "B M D ~D ~M ~B",
+    "D M B ~B ~M ~D",
+    "M B D ~D ~B ~M",
+    "B D M ~M ~D ~B"
+   ],
+   "ans": "B M D ~D ~M ~B ",
+   "display_ans": "B M D ~D ~M ~B",
+   "why": "Base first, then members in declaration order, then the constructor body. Destruction is the exact reverse."
+  },
+  {
+   "id": "d11",
+   "topic": "oop",
+   "cite": "§17.3 Static and Dynamic Binding, p.101",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nstruct Bird { void talk() { cout << \"tweet \"; } virtual void fly() { cout << \"flap \"; } };\nstruct Duck : Bird { void talk() { cout << \"quack \"; } void fly() override { cout << \"paddle \"; } };\nint main() {\n  Duck d;\n  Bird &b = d;\n  b.talk(); b.fly();\n  cout << endl;\n}",
+   "choices": [
+    "tweet paddle",
+    "quack paddle",
+    "tweet flap",
+    "quack flap"
+   ],
+   "ans": "tweet paddle ",
+   "display_ans": "tweet paddle",
+   "why": "talk is not virtual: bound statically by the declared type Bird. fly is virtual: bound at run time by the dynamic type Duck."
+  },
+  {
+   "id": "d12",
+   "topic": "oop",
+   "cite": "§17.2 Subtype Polymorphism, p.99 (object slicing)",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nstruct Bird { virtual void fly() { cout << \"flap\"; } };\nstruct Duck : Bird { void fly() override { cout << \"paddle\"; } };\nvoid launch(Bird b) { b.fly(); }\nint main() { Duck d; launch(d); cout << endl; }",
+   "choices": [
+    "flap",
+    "paddle",
+    "Compile error",
+    "Undefined behavior"
+   ],
+   "ans": "flap",
+   "why": "Passing by value copies only the Bird part: slicing. The copy really is a Bird, so Bird::fly runs."
+  },
+  {
+   "id": "d13",
+   "topic": "memory",
+   "cite": "§25.7 Dynamic-Memory Errors, p.163",
+   "kind": "ub",
+   "code": "int main() {\n  int *p = new int(5);\n  delete p;\n  return *p;\n}",
+   "choices": [
+    "Returns 5",
+    "Undefined behavior",
+    "Compile error",
+    "Returns 0"
+   ],
+   "ans": "Undefined behavior",
+   "why": "After delete the memory is no longer an object. Reading it is a use-after-free."
+  },
+  {
+   "id": "d14",
+   "topic": "memory",
+   "cite": "§25.7 Dynamic-Memory Errors, p.163",
+   "kind": "ub",
+   "code": "int main() {\n  int *p = new int[3];\n  int *q = p;\n  delete[] p;\n  delete[] q;\n}",
+   "choices": [
+    "Fine: q is a different pointer",
+    "Double free: undefined behavior",
+    "Memory leak only",
+    "Compile error"
+   ],
+   "ans": "Double free: undefined behavior",
+   "why": "q holds the same address. Deleting an address twice is a double free, regardless of how many pointer variables held it."
+  },
+  {
+   "id": "d15",
+   "topic": "memory",
+   "cite": "§27.3 Shallow and Deep Copies, p.176",
+   "kind": "ub",
+   "code": "struct Box {\n  int *p;\n  Box() : p(new int(1)) {}\n  ~Box() { delete p; }\n};\nint main() {\n  Box a;\n  Box b = a;\n}",
+   "choices": [
+    "Works fine",
+    "Memory leak",
+    "Double delete: undefined behavior",
+    "Compile error"
+   ],
+   "ans": "Double delete: undefined behavior",
+   "why": "No copy constructor was written, so the implicit one copies p. Both destructors delete the same int. Law of the Big Three."
+  },
+  {
+   "id": "d16",
+   "topic": "memory",
+   "cite": "§25.1 Static Local Variables, p.155",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nint counter() { static int n = 0; return ++n; }\nint main() { counter(); counter(); cout << counter() << endl; }",
+   "choices": [
+    "1",
+    "3",
+    "0",
+    "Compile error"
+   ],
+   "ans": "3",
+   "why": "A static local has static storage duration: created once, it lives until the program ends."
+  },
+  {
+   "id": "d17",
+   "topic": "lists",
+   "cite": "§29.4 Iterator Invalidation, p.209",
+   "kind": "ub",
+   "code": "#include <vector>\nint main() {\n  std::vector<int> v{1, 2, 3};\n  int &first = v[0];\n  for (int i = 0; i < 100; ++i) v.push_back(i);\n  return first;\n}",
+   "choices": [
+    "Returns 1",
+    "Undefined behavior",
+    "Compile error",
+    "Returns 0"
+   ],
+   "ans": "Undefined behavior",
+   "why": "push_back may reallocate the buffer and free the old one. first still refers to the old memory."
+  },
+  {
+   "id": "d18",
+   "topic": "recursion",
+   "cite": "§32 Recursion, p.226",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nvoid f(int n) {\n  if (n == 0) return;\n  cout << n << \" \";\n  f(n - 1);\n  cout << n << \" \";\n}\nint main() { f(3); cout << endl; }",
+   "choices": [
+    "3 2 1 1 2 3",
+    "3 2 1 3 2 1",
+    "1 2 3 3 2 1",
+    "3 2 1"
+   ],
+   "ans": "3 2 1 1 2 3 ",
+   "display_ans": "3 2 1 1 2 3",
+   "why": "Prints on the way down, then again as each frame resumes on the way back up, innermost first."
+  },
+  {
+   "id": "d19",
+   "topic": "templates",
+   "cite": "§23.2 Function Templates, p.144",
+   "kind": "compile",
+   "code": "template <typename T>\nT maxv(T a, T b) { return a < b ? b : a; }\nint main() { return maxv(3, 4.5); }",
+   "choices": [
+    "Returns 4",
+    "Compile error",
+    "Returns 4.5 truncated",
+    "Undefined behavior"
+   ],
+   "ans": "Compile error",
+   "why": "T is deduced as int from 3 and double from 4.5: deduction conflicts. Write maxv<double>(3, 4.5)."
+  },
+  {
+   "id": "d20",
+   "topic": "functors",
+   "cite": "§30.3 Functors, p.217",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nclass Counter {\n  int n = 0;\npublic:\n  int operator()() { return ++n; }\n};\nint main() {\n  Counter c;\n  Counter d = c;\n  c(); c();\n  cout << c() << \" \" << d() << endl;\n}",
+   "choices": [
+    "3 1",
+    "3 3",
+    "1 1",
+    "3 4"
+   ],
+   "ans": "3 1",
+   "why": "d is a copy taken before any calls. Functors carry state, and copies carry separate state."
+  },
+  {
+   "id": "d21",
+   "topic": "exceptions",
+   "cite": "§36.4 Exception Propagation",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nstruct G { ~G() { cout << \"~G \"; } };\nvoid inner() { G g; throw 1; }\nint main() {\n  try { inner(); cout << \"after \"; }\n  catch (int x) { cout << \"caught \" << x; }\n  cout << endl;\n}",
+   "choices": [
+    "~G caught 1",
+    "caught 1 ~G",
+    "after caught 1",
+    "caught 1"
+   ],
+   "ans": "~G caught 1",
+   "why": "Unwinding destroys g before the handler runs, and 'after' is skipped because control jumps out of the try block."
+  },
+  {
+   "id": "d22",
+   "topic": "maps",
+   "cite": "§35 Maps and Pairs, p.247",
+   "kind": "output",
+   "code": "#include <iostream>\n#include <map>\nusing namespace std;\nint main() {\n  map<string, int> m;\n  m[\"b\"] = 2; m[\"a\"];\n  for (auto &kv : m) cout << kv.first << kv.second << \" \";\n  cout << m.size() << endl;\n}",
+   "choices": [
+    "a0 b2 2",
+    "b2 1",
+    "b2 a0 2",
+    "a b 2"
+   ],
+   "ans": "a0 b2 2",
+   "why": "operator[] inserts a default value (0) for a missing key. Maps iterate in key order."
+  },
+  {
+   "id": "d23",
+   "topic": "trees",
+   "cite": "§33.2 Tree Traversals, p.239",
+   "kind": "output",
+   "code": "#include <iostream>\n#include <set>\nusing namespace std;\nint main() {\n  set<int> s{5, 3, 8, 3, 1};\n  for (int x : s) cout << x << \" \";\n  cout << endl;\n}",
+   "choices": [
+    "1 3 5 8",
+    "5 3 8 3 1",
+    "1 3 3 5 8",
+    "8 5 3 1"
+   ],
+   "ans": "1 3 5 8 ",
+   "display_ans": "1 3 5 8",
+   "why": "std::set is a balanced BST: no duplicates, and iteration is an in-order walk."
+  },
+  {
+   "id": "d24",
+   "topic": "basics",
+   "cite": "§3.1 Arithmetic and Comparisons, p.10",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nint main() {\n  cout << 7 / 2 << \" \" << 7 / 2.0 << \" \" << -7 / 2 << \" \" << -7 % 2 << endl;\n}",
+   "choices": [
+    "3 3.5 -3 -1",
+    "3 3.5 -4 1",
+    "3.5 3.5 -3.5 -1",
+    "3 3 -3 -1"
+   ],
+   "ans": "3 3.5 -3 -1",
+   "why": "Integer division truncates toward zero, and the sign of % follows the dividend."
+  },
+  {
+   "id": "d25",
+   "topic": "basics",
+   "cite": "§3 Types, p.9",
+   "kind": "output",
+   "code": "#include <iostream>\n#include <vector>\nusing namespace std;\nint main() {\n  vector<int> v;\n  cout << (v.size() - 1 > 0) << endl;\n}",
+   "choices": [
+    "1",
+    "0",
+    "Compile error",
+    "-1"
+   ],
+   "ans": "1",
+   "why": "size() returns an unsigned size_t. 0 - 1 wraps around to a huge positive number. Why loops written i < v.size() - 1 break on empty vectors."
+  },
+  {
+   "id": "d26",
+   "topic": "memory",
+   "cite": "§27.2 Assignment Operator, p.175",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nstruct T {\n  T() { cout << \"D\"; }\n  T(const T &) { cout << \"C\"; }\n  T &operator=(const T &) { cout << \"A\"; return *this; }\n  ~T() { cout << \"~\"; }\n};\nint main() {\n  T a;\n  T b = a;\n  b = a;\n  cout << \" \";\n}",
+   "choices": [
+    "DCA ~~",
+    "DAA ~~",
+    "DCC ~~",
+    "DCA ~"
+   ],
+   "ans": "DCA ~~",
+   "why": "T b = a is initialization: copy constructor. b = a on an existing object is assignment. Two objects, two destructors after the space."
+  },
+  {
+   "id": "d27",
+   "topic": "adt",
+   "cite": "§10 Structs, p.47",
+   "kind": "output",
+   "code": "#include <iostream>\nusing namespace std;\nstruct P { int x; };\nint main() {\n  P a = {1};\n  P b = a;\n  b.x = 2;\n  P *pa = &a;\n  pa->x += 10;\n  cout << a.x << \" \" << b.x << endl;\n}",
+   "choices": [
+    "11 2",
+    "12 12",
+    "1 2",
+    "11 11"
+   ],
+   "ans": "11 2",
+   "why": "Struct assignment copies all members (value semantics, unlike a Java object variable). b is independent of a."
+  },
+  {
+   "id": "d28",
+   "topic": "lists",
+   "cite": "§24.1 Range-Based For Loops, p.152",
+   "kind": "output",
+   "code": "#include <iostream>\n#include <vector>\nusing namespace std;\nint main() {\n  vector<int> v{1, 2, 3};\n  for (int x : v) x *= 2;\n  for (int &x : v) x += 1;\n  for (int x : v) cout << x;\n  cout << endl;\n}",
+   "choices": [
+    "234",
+    "357",
+    "246",
+    "123"
+   ],
+   "ans": "234",
+   "why": "The first loop doubles copies. Only the reference loop changes the elements."
+  }
+ ],
+ "CONSTJ": [
+  {
+   "setup": "int x = 1; const int *p = &x;",
+   "stmt": "*p = 2;",
+   "ok": false,
+   "why": "p points to const int: you can't write through it."
+  },
+  {
+   "setup": "int x = 1, y = 2; const int *p = &x;",
+   "stmt": "p = &y;",
+   "ok": true,
+   "why": "The pointer itself isn't const; re-pointing is fine."
+  },
+  {
+   "setup": "int x = 1, y = 2; int *const p = &x;",
+   "stmt": "p = &y;",
+   "ok": false,
+   "why": "p is a const pointer: it can't be re-pointed."
+  },
+  {
+   "setup": "int x = 1; int *const p = &x;",
+   "stmt": "*p = 2;",
+   "ok": true,
+   "why": "The int itself isn't const, so writing through p is fine."
+  },
+  {
+   "setup": "const int x = 1;",
+   "stmt": "int *p = &x;",
+   "ok": false,
+   "why": "That would drop const from const int*; implicit conversion refuses."
+  },
+  {
+   "setup": "int x = 1;",
+   "stmt": "const int *p = &x;",
+   "ok": true,
+   "why": "Adding const is always allowed."
+  },
+  {
+   "setup": "int x = 1; const int &r = x;",
+   "stmt": "x = 5;",
+   "ok": true,
+   "why": "r is read-only, but x itself is not const."
+  },
+  {
+   "setup": "int x = 1; const int &r = x;",
+   "stmt": "r = 5;",
+   "ok": false,
+   "why": "Can't assign through a reference-to-const."
+  },
+  {
+   "setup": "",
+   "stmt": "const int &r = 42;",
+   "ok": true,
+   "why": "A reference to const may bind to a temporary value."
+  },
+  {
+   "setup": "",
+   "stmt": "int &r = 42;",
+   "ok": false,
+   "why": "A non-const reference needs an object (lvalue), not a literal."
+  },
+  {
+   "setup": "struct P { int v; int get() { return v; } }; const P p{1};",
+   "stmt": "p.get();",
+   "ok": false,
+   "why": "get() isn't a const member, so it can't be called on a const object."
+  },
+  {
+   "setup": "struct P { int v; int get() const { return v; } }; const P p{1};",
+   "stmt": "p.get();",
+   "ok": true,
+   "why": "const member function: callable on a const object."
+  },
+  {
+   "setup": "struct P { int v; void set(int n) const { v = n; } };",
+   "stmt": "",
+   "ok": false,
+   "why": "Inside a const member, this is const P*, so v is read-only."
+  },
+  {
+   "setup": "const int a[3] = {1, 2, 3};",
+   "stmt": "int *p = a;",
+   "ok": false,
+   "why": "a decays to const int*; can't convert to int*."
+  },
+  {
+   "setup": "int a[3] = {1, 2, 3}; const int *p = a;",
+   "stmt": "++p;",
+   "ok": true,
+   "why": "Moving a pointer-to-const is fine."
+  },
+  {
+   "setup": "int x = 1; int *p = &x;",
+   "stmt": "const int **pp = &p;",
+   "ok": false,
+   "why": "Surprising rule: int** → const int** is refused (it would open a hole in const safety)."
+  }
+ ],
+ "LECTURES": [
+  {
+   "n": 1,
+   "title": "Course Introduction, Intro to C++",
+   "file": "Lecture 01 - Course Introduction (Intro to C++).pdf",
+   "minutes": 15,
+   "topics": "Compiling, statements, cout, variables, scope, static typing, implicit and explicit conversions",
+   "items": [
+    {
+     "t": "mc",
+     "s": "slides 35-36",
+     "q": "hello.cpp holds the first program from lecture. Which command compiles it into an executable called hello.exe?",
+     "opts": [
+      "g++ --std=c++17 hello.cpp -o hello.exe",
+      "g++ --std=c++17 hello.exe -o hello.cpp",
+      "./hello.cpp -o hello.exe",
+      "g++ hello.hpp"
+     ],
+     "ans": 0,
+     "ex": "g++ reads the source file and -o names the output executable. You then run it with ./hello.exe."
+    },
+    {
+     "t": "fill",
+     "s": "slide 35",
+     "q": "What does this program print? Write each line in its own box.",
+     "code": "#include <iostream>\nint main() {\n  std::cout << \"Hello World!\" << std::endl;\n  int x = 10 + 5;\n  int y = 0;\n  y = x;\n  x = 20;\n  std::cout << \"x=\" << x << \" y=\" << y << std::endl;\n}",
+     "blanks": [
+      {
+       "l": "Line 1",
+       "a": [
+        "Hello World!"
+       ]
+      },
+      {
+       "l": "Line 2",
+       "a": [
+        "x=20 y=15"
+       ]
+      }
+     ],
+     "mode": "exact",
+     "ex": "y = x copies the value 15 into y. Changing x afterwards does not touch y: assignment copies values."
+    },
+    {
+     "t": "mc",
+     "s": "slide 38",
+     "q": "Line 8 of hello.cpp is missing its semicolon (y = x). What happens when you run g++?",
+     "opts": [
+      "It compiles with a warning and hello.exe runs normally",
+      "Compile error: no hello.exe file is created",
+      "hello.exe is created but crashes when run",
+      "The compiler inserts the semicolon"
+     ],
+     "ans": 1,
+     "ex": "A syntax error stops compilation. Without a successful compile, no executable is produced."
+    },
+    {
+     "t": "lines",
+     "s": "slide 48",
+     "q": "Minute exercise: tap every line that causes a compile error.",
+     "code": "int add(int x, int y) {\n int result = x + y;\n return result;\n}\nint main() {\n int x = 5;\n cout << x;\n int y = add(x, 4);\n cout << y;\n cout << result;\n if (y > 5) {\n  int a = y + 100;\n  cout << x;\n  cout << a;\n }\n cout << a;\n}",
+     "ans": [
+      10,
+      16
+     ],
+     "ex": "result only exists inside add (line 10 is out of its scope). a is declared inside the if block, so it is out of scope on line 16. Same names in different scopes are unrelated variables."
+    },
+    {
+     "t": "multi",
+     "s": "slide 49",
+     "q": "With int x = 10; and string str = \"llama\"; which lines fail to compile?",
+     "opts": [
+      "x * 2;",
+      "x < 5;",
+      "str + str;",
+      "str * 2;",
+      "x = \"cat\";"
+     ],
+     "ans": [
+      3,
+      4
+     ],
+     "ex": "Every expression has a fixed static type. string has no * operator, and a string literal cannot convert to int. These are caught at compile time."
+    },
+    {
+     "t": "fill",
+     "s": "slide 52",
+     "q": "Implicit conversions: write the value after each conversion.",
+     "blanks": [
+      {
+       "l": "double 3.7 → int",
+       "a": [
+        "3"
+       ]
+      },
+      {
+       "l": "double -3.7 → int",
+       "a": [
+        "-3"
+       ]
+      },
+      {
+       "l": "int 3 → double",
+       "a": [
+        "3.0",
+        "3"
+       ]
+      },
+      {
+       "l": "double 4.2 → bool",
+       "a": [
+        "true",
+        "1"
+       ]
+      },
+      {
+       "l": "int -1 → bool",
+       "a": [
+        "true",
+        "1"
+       ]
+      },
+      {
+       "l": "int 0 → bool",
+       "a": [
+        "false",
+        "0"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "double → int truncates toward zero (a narrowing conversion). int → double keeps the value (widening). For bool, zero is false and anything else is true."
+    },
+    {
+     "t": "mc",
+     "s": "slide 53",
+     "q": "Exercise: what does this program print?",
+     "code": "double max(double x, double y) {\n int result = x;\n if (y > x) {\n  result = y;\n }\n return result;\n}\nint main() {\n double x = 5;\n double y = 7.4;\n double z = max(x, y);\n cout << z << endl;\n}",
+     "opts": [
+      "7.4",
+      "7",
+      "5",
+      "Compile error"
+     ],
+     "ans": 1,
+     "ex": "int result = x and result = y are double → int conversions that truncate 7.4 to 7. Those are the bugs. return result converts int → double (harmless but too late), and double x = 5 converts int → double safely."
+    },
+    {
+     "t": "mc",
+     "s": "slide 47",
+     "q": "Which statement about uninitialized variables is correct?",
+     "opts": [
+      "int x; cout << x; is a compile error",
+      "int x; cout << x; compiles, but has undefined behavior when run",
+      "Uninitialized ints are always 0",
+      "cout << x; before int x; is undefined behavior at run time"
+     ],
+     "ans": 1,
+     "ex": "Using a name before its declaration is a compile error. Declaring without initializing compiles, but reading the value is undefined behavior: it holds whatever bits were in memory."
+    },
+    {
+     "t": "mc",
+     "s": "slide 54",
+     "q": "Which is the recommended way to convert double value to int explicitly?",
+     "opts": [
+      "int x = value;",
+      "int x = (int)value;",
+      "int x = static_cast<int>(value);",
+      "int x = int*value;"
+     ],
+     "ans": 2,
+     "ex": "static_cast is the C++-style cast and the compiler checks it. The implicit version is easy to miss, and C-style casts should be avoided."
+    },
+    {
+     "t": "multi",
+     "s": "slide 29",
+     "q": "Under the course's generative AI policy, which uses are allowed?",
+     "opts": [
+      "Explaining a compiler error",
+      "Generating project code that you then modify",
+      "Brainstorming edge cases for testing",
+      "Asking for a list of test cases",
+      "Generating extra examples to reinforce concepts"
+     ],
+     "ans": [
+      0,
+      2,
+      4
+     ],
+     "ex": "AI is allowed only where collaboration with a person is allowed: explaining errors, brainstorming edge cases, reinforcing concepts. Generating submitted work or lists of test cases is prohibited."
+    },
+    {
+     "t": "fill",
+     "s": "slide 16",
+     "q": "To earn a C or better you need at least this project average and this exam average (after curve).",
+     "blanks": [
+      {
+       "l": "Project average ≥ (%)",
+       "a": [
+        "60",
+        "60%"
+       ]
+      },
+      {
+       "l": "Exam average ≥ (%)",
+       "a": [
+        "65",
+        "65%"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "Both minimum thresholds apply, on top of the straight grading scale."
+    },
+    {
+     "t": "code",
+     "s": "slide 53",
+     "pts": 3,
+     "q": "Fix max so it returns the larger value without losing precision. max(5, 7.4) must return 7.4.",
+     "starter": "double max(double x, double y) {\n  int result = x;\n  if (y > x) {\n    result = y;\n  }\n  return result;\n}",
+     "sol": "double max(double x, double y) {\n  double result = x;\n  if (y > x) {\n    result = y;\n  }\n  return result;\n}",
+     "test": "#include <cassert>\nint main() {\n  assert(max(5, 7.4) == 7.4);\n  assert(max(7.4, 5) == 7.4);\n  assert(max(-2.5, -3.5) == -2.5);\n  assert(max(3, 3) == 3);\n}",
+     "ex": "The only change needed is the type of result: a double holds 7.4 exactly as given."
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Functions, Types, Control Structures",
+   "file": "Lecture 02 - Functions, Types, and Control Structures.pdf",
+   "minutes": 20,
+   "topics": "Function definitions, string, pair, vector, for/while loops, size_t, if/else, short-circuit, break/continue",
+   "items": [
+    {
+     "t": "multi",
+     "s": "slide 3",
+     "q": "Given double rectangle_area(double w, double h), which lines are compile errors?",
+     "opts": [
+      "return \"hello\"; inside rectangle_area",
+      "string s = rectangle_area(3, 4);",
+      "rectangle_area(3, \"mayonnaise\");",
+      "double a = rectangle_area(3, 4);"
+     ],
+     "ans": [
+      0,
+      1,
+      2
+     ],
+     "ex": "Parameters and return values are statically type checked. Only the last call matches the types."
+    },
+    {
+     "t": "fill",
+     "s": "slide 6",
+     "q": "Trace the string code. Fill in the results.",
+     "code": "string str1 = \"make a \";\nstring str2 = \"wish\";\ncout << str1.size() << endl;\nstring str3 = str1 + str2;\nstr3[0] = str3[7];\nstr3[7] = 'f';\ncout << str3 << endl;",
+     "blanks": [
+      {
+       "l": "str1.size()",
+       "a": [
+        "7"
+       ]
+      },
+      {
+       "l": "Final str3",
+       "a": [
+        "wake a fish"
+       ]
+      }
+     ],
+     "mode": "exact",
+     "ex": "size() counts the spaces too. str3 starts as \"make a wish\"; index 7 is 'w', so index 0 becomes 'w', then index 7 becomes 'f'."
+    },
+    {
+     "t": "mc",
+     "s": "slide 8",
+     "q": "What does vector<int> v(3, 42); contain?",
+     "opts": [
+      "{3, 42}",
+      "{42, 42, 42}",
+      "{0, 0, 0}",
+      "{3, 3, ... 42 times}"
+     ],
+     "ans": 1,
+     "ex": "The (count, value) constructor makes count copies of value. vector<int> v(5) would be five zeros."
+    },
+    {
+     "t": "mc",
+     "s": "slide 9",
+     "q": "vector<int> v = {3, 5, 42, 28}; What happens on v[4] = 100; versus v.at(4) = 100;?",
+     "opts": [
+      "Both throw an exception",
+      "v[4] is undefined behavior; v.at(4) throws an exception",
+      "Both grow the vector to size 5",
+      "v[4] throws; v.at(4) is undefined behavior"
+     ],
+     "ans": 1,
+     "ex": "[] does no bounds checking (slightly faster). .at() checks the index and throws on out-of-bounds."
+    },
+    {
+     "t": "fill",
+     "s": "slide 10",
+     "q": "After this code, list what v contains at each point (comma-separated, {} for empty).",
+     "code": "vector<int> v;\nv.push_back(1);\nv.push_back(2);\nv.push_back(3);\n// point A\nv.pop_back();\n// point B\nv.clear();\n// point C",
+     "blanks": [
+      {
+       "l": "Point A",
+       "a": [
+        "1,2,3",
+        "{1,2,3}"
+       ]
+      },
+      {
+       "l": "Point B",
+       "a": [
+        "1,2",
+        "{1,2}"
+       ]
+      },
+      {
+       "l": "Point C",
+       "a": [
+        "{}",
+        "empty",
+        ""
+       ]
+      }
+     ],
+     "mode": "code",
+     "ex": "push_back adds at the back, pop_back removes the last element, clear removes everything."
+    },
+    {
+     "t": "fill",
+     "s": "slide 12",
+     "q": "What does this loop print (one line)?",
+     "code": "for (int x = 0; x < 5; x = x + 1) {\n  cout << x << \" \";\n  cout << \"a \";\n}\ncout << \"done!\" << endl;",
+     "blanks": [
+      {
+       "l": "Output",
+       "a": [
+        "0 a 1 a 2 a 3 a 4 a done!"
+       ]
+      }
+     ],
+     "mode": "exact",
+     "ex": "Initialize once, then repeat: check condition, run body, increment."
+    },
+    {
+     "t": "lines",
+     "s": "slide 14",
+     "q": "This code compiles yet contains 3 bugs. Tap every line that contains a bug.",
+     "code": "int main() {\n vector<double> v = {1, 5, 3.5, 6.5};\n // Declare accumulator variable to hold the sum\n int sum = 0;\n // Traverse by index from 0 ... v.size()-1\n for (int i; i <= v.size(); ++i) {\n  // Access each element by index and add to sum\n  sum += v[i];\n }\n cout << \"Sum: \" << sum << endl;\n}",
+     "ans": [
+      4,
+      6
+     ],
+     "ex": "Line 4: sum should be double (3.5 and 6.5 get truncated). Line 6 has two bugs: i is uninitialized and <= reads one past the end."
+    },
+    {
+     "t": "lines",
+     "s": "slide 21",
+     "q": "Minimum of a vector: this compiles but has 2 bugs. Tap the buggy lines.",
+     "code": "int main() {\n vector<double> v = {1, 5, 3.5, 6.5};\n // Keep track of the \"best\" candidate we've seen.\n double min = 0;\n for (size_t i = 0; i < v.size(); ++i) {\n  // If v[i] is less than the current min, update min.\n  if (v[i] < min) {\n   double min = v[i];\n  }\n }\n cout << \"Min: \" << min << endl;\n}",
+     "ans": [
+      4,
+      8
+     ],
+     "ex": "Line 4: starting at 0 gives the wrong answer when every value is positive; start with v[0]. Line 8 declares a new min in the inner scope instead of updating the outer one."
+    },
+    {
+     "t": "mc",
+     "s": "slide 17",
+     "q": "for (int i = 0; i < v.size(); ++i) may warn about a signed/unsigned comparison. Why?",
+     "opts": [
+      "v.size() returns a size_t, an unsigned integer type",
+      "i should be a double",
+      "vectors cannot be indexed with int",
+      "++i should be i++"
+     ],
+     "ans": 0,
+     "ex": "Fix by indexing with size_t, or by converting with static_cast<int>(v.size())."
+    },
+    {
+     "t": "mc",
+     "s": "slide 19",
+     "q": "What does absolute_value(5) return?",
+     "code": "int absolute_value(int x) {\n if (x < 0)\n  cout << \"inverting\" << x << endl;\n  x = -x;\n return x;\n}",
+     "opts": [
+      "5",
+      "-5",
+      "It doesn't compile",
+      "Undefined behavior"
+     ],
+     "ans": 1,
+     "ex": "Without braces, only the cout belongs to the if. x = -x always runs. Indentation doesn't matter; braces do. Always use braces."
+    },
+    {
+     "t": "mc",
+     "s": "slide 24",
+     "q": "To print elements until the first 0, which loop condition is safe?",
+     "opts": [
+      "i < v.size() && v[i] != 0",
+      "v[i] != 0 && i < v.size()"
+     ],
+     "ans": 0,
+     "ex": "&& short-circuits: the left side runs first, and the right only if needed. Put the bounds check on the left so v[i] is never read out of bounds."
+    },
+    {
+     "t": "fill",
+     "s": "slide 25",
+     "q": "What does this print for v = {4, -1, 9, 0, 16}? (Separate values with spaces.)",
+     "code": "for (size_t i = 0; i < v.size(); ++i) {\n  if (v[i] == 0) { break; }\n  if (v[i] < 0) { continue; }\n  cout << sqrt(v[i]) << \" \";\n}",
+     "blanks": [
+      {
+       "l": "Output",
+       "a": [
+        "2 3"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "-1 is skipped by continue; 0 triggers break before 16 is reached."
+    },
+    {
+     "t": "code",
+     "s": "slides 13-15, 20-22",
+     "pts": 3,
+     "q": "Write vector_sum and vector_min. vector_min REQUIRES a non-empty vector.",
+     "starter": "#include <vector>\nusing namespace std;\n\ndouble vector_sum(const vector<double> &v) {\n  \n}\n\n// REQUIRES: v is not empty\ndouble vector_min(const vector<double> &v) {\n  \n}",
+     "sol": "#include <vector>\nusing namespace std;\ndouble vector_sum(const vector<double> &v) {\n  double sum = 0;\n  for (size_t i = 0; i < v.size(); ++i) { sum += v[i]; }\n  return sum;\n}\ndouble vector_min(const vector<double> &v) {\n  double min = v[0];\n  for (size_t i = 0; i < v.size(); ++i) { if (v[i] < min) { min = v[i]; } }\n  return min;\n}",
+     "test": "#include <cassert>\nint main() {\n  assert(vector_sum({1, 5, 3.5, 6.5}) == 16);\n  assert(vector_sum({}) == 0);\n  assert(vector_min({1, 5, 3.5, 6.5}) == 1);\n  assert(vector_min({7.5, 2.25, 9}) == 2.25);\n  assert(vector_min({-3}) == -3);\n}",
+     "ex": "Accumulate into a double starting at 0. For the minimum, start from v[0], not 0."
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Procedural Abstraction",
+   "file": "Lecture 03 - Procedural Abstraction.pdf",
+   "minutes": 18,
+   "topics": "Interfaces vs implementations, prototypes, headers, compile vs link errors, Makefiles, RMEs, assert, testing",
+   "items": [
+    {
+     "t": "mc",
+     "s": "slide 5",
+     "q": "In CS terminology, an interface specifies ___ and an implementation specifies ___.",
+     "opts": [
+      "how it works / what it does",
+      "what it does / how it works",
+      "the file name / the function name",
+      "the tests / the code"
+     ],
+     "ans": 1,
+     "ex": "Like an ATM: the same interface (card slot, screen, buttons) can hide very different machinery."
+    },
+    {
+     "t": "mc",
+     "s": "slides 8-9",
+     "q": "main() calls mean(v), and mean is defined below main in the same file. What happens, and what is the fix?",
+     "opts": [
+      "Linker error; fix by adding a header",
+      "Compile error: mean has not been declared yet; fix with a function prototype above main",
+      "It works because the compiler reads the whole file first",
+      "Runtime error"
+     ],
+     "ans": 1,
+     "ex": "The prototype double mean(vector<double> v); is a declaration: enough for the call. The definition can come later."
+    },
+    {
+     "t": "mc",
+     "s": "slide 12",
+     "q": "stats.hpp declares double meal(std::vector<double> v); (typo), while main.cpp calls mean(v). What kind of error?",
+     "opts": [
+      "Compile error in main.cpp",
+      "Linker error",
+      "Runtime error",
+      "No error"
+     ],
+     "ans": 0,
+     "ex": "main.cpp is compiled on its own and only sees the header, which never declares mean."
+    },
+    {
+     "t": "mc",
+     "s": "slide 13",
+     "q": "stats.hpp declares mean(std::vector<double>), but stats.cpp defines mean(vector<int> v). What kind of error?",
+     "opts": [
+      "Compile error in main.cpp",
+      "Linker error: the mean(vector<double>) that main calls is never defined",
+      "Runtime error",
+      "No error: the compiler converts"
+     ],
+     "ans": 1,
+     "ex": "Each file compiles fine. At link time, nothing defines the declared function; mean(vector<int>) is a different (overloaded) function."
+    },
+    {
+     "t": "multi",
+     "s": "slide 14",
+     "q": "Which build commands follow the Project 1 rules?",
+     "opts": [
+      "g++ library.cpp stats.cpp two_sample.cpp -o two_sample.exe",
+      "g++ library.cpp stats.cpp stats_tests.cpp -o stats_tests.exe",
+      "g++ stats.hpp stats.cpp stats_tests.cpp -o stats_tests.exe",
+      "g++ library.cpp stats.cpp two_sample.cpp stats_tests.cpp -o all.exe"
+     ],
+     "ans": [
+      0,
+      1
+     ],
+     "ex": "Never put a .hpp file in the g++ command, never #include a .cpp, never compile two main() functions together (two_sample.cpp and stats_tests.cpp both have one)."
+    },
+    {
+     "t": "mc",
+     "s": "slide 15",
+     "q": "In the Project 1 Makefile, what does make clean do?",
+     "opts": [
+      "Compiles all tests",
+      "Removes generated files such as *.exe and *.out",
+      "Runs the regression test",
+      "Deletes your .cpp files"
+     ],
+     "ans": 1,
+     "ex": "clean runs rm -rvf *.exe *~ *.out *.dSYM *.stackdump. make test compiles and runs the regression tests."
+    },
+    {
+     "t": "fill",
+     "s": "slides 17-18",
+     "q": "Name the RME clause for each description.",
+     "blanks": [
+      {
+       "l": "Prerequisites for the function to make sense",
+       "a": [
+        "REQUIRES",
+        "requires"
+       ]
+      },
+      {
+       "l": "Which things may be changed by side effects",
+       "a": [
+        "MODIFIES",
+        "modifies"
+       ]
+      },
+      {
+       "l": "What the function does / returns",
+       "a": [
+        "EFFECTS",
+        "effects"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "Behavior outside the REQUIRES clause is undefined by the interface."
+    },
+    {
+     "t": "mc",
+     "s": "slide 18",
+     "q": "A function whose RME has a REQUIRES clause is called…",
+     "opts": [
+      "complete",
+      "partial",
+      "pure",
+      "abstract"
+     ],
+     "ans": 1,
+     "ex": "No requirements = complete. Requirements = partial."
+    },
+    {
+     "t": "mc",
+     "s": "slide 20",
+     "q": "median REQUIRES v is not empty. What should the implementation do about an empty v?",
+     "opts": [
+      "Try to salvage the situation with an if",
+      "assert(!v.empty()); to sound the alarm",
+      "Return 0",
+      "Print an error and continue"
+     ],
+     "ans": 1,
+     "ex": "Don't try to handle cases the interface excludes. assert documents the assumption and stops the program loudly during development."
+    },
+    {
+     "t": "multi",
+     "s": "slide 24",
+     "q": "For double mode(std::vector<double> v) (REQUIRES non-empty), which are valid test cases to write?",
+     "opts": [
+      "assert(mode(\"cat\") == \"sleeping\");",
+      "vector<double> empty; assert(mode(empty) == 0);",
+      "assert(mode({1, 2, 3, 2}) == 2);",
+      "assert(mode({3}) == 3);",
+      "assert(mode({1, 2, 1, 2}) == 1);"
+     ],
+     "ans": [
+      2,
+      3,
+      4
+     ],
+     "ex": "The first doesn't even type-check; the second violates REQUIRES. Then: a simple case, and two edge cases (single element, a tie)."
+    },
+    {
+     "t": "fill",
+     "s": "slide 23",
+     "q": "Name the kind of testing.",
+     "blanks": [
+      {
+       "l": "One piece at a time, e.g. a function",
+       "a": [
+        "unit",
+        "unit testing",
+        "unit tests"
+       ]
+      },
+      {
+       "l": "The entire project",
+       "a": [
+        "system",
+        "system testing",
+        "system tests"
+       ]
+      },
+      {
+       "l": "Automatically rerun all tests after a change",
+       "a": [
+        "regression",
+        "regression testing",
+        "regression tests"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "Testing discovers that something is broken; debugging fixes it."
+    },
+    {
+     "t": "code",
+     "s": "slides 6, 18, 20",
+     "pts": 3,
+     "q": "Implement mean and median from Project 1's interface. Both REQUIRE a non-empty vector: assert it.",
+     "starter": "#include <vector>\n#include <cassert>\n#include <algorithm>\nusing namespace std;\n\n// REQUIRES: v is not empty\n// EFFECTS: returns the arithmetic mean of the numbers in v\ndouble mean(vector<double> v) {\n  \n}\n\n// REQUIRES: v is not empty\n// EFFECTS: returns median of the numbers in v\ndouble median(vector<double> v) {\n  \n}",
+     "sol": "#include <vector>\n#include <cassert>\n#include <algorithm>\nusing namespace std;\ndouble mean(vector<double> v) {\n  assert(!v.empty());\n  double s = 0;\n  for (double x : v) { s += x; }\n  return s / v.size();\n}\ndouble median(vector<double> v) {\n  assert(!v.empty());\n  sort(v.begin(), v.end());\n  size_t n = v.size();\n  if (n % 2 == 1) { return v[n / 2]; }\n  return (v[n / 2 - 1] + v[n / 2]) / 2;\n}",
+     "test": "int main() {\n  assert(mean({1, 2, 3}) == 2);\n  assert(mean({5}) == 5);\n  assert(mean({1, 2}) == 1.5);\n  assert(median({3, 1, 2}) == 2);\n  assert(median({4, 1, 3, 2}) == 2.5);\n  assert(median({7}) == 7);\n}",
+     "ex": "Taking v by value gives median a copy it may sort. Divide by v.size() using double arithmetic."
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Machine Model, Part 1",
+   "file": "Lecture 04 - Machine Model Part 1.pdf",
+   "minutes": 20,
+   "topics": "Objects and memory, default initialization, arithmetic, floating point, value semantics, addresses, references, pointers, lvalues",
+   "items": [
+    {
+     "t": "multi",
+     "s": "slide 3",
+     "q": "Inside main: int x; double y; vector<int> v; string s; Which have a meaningful, defined value?",
+     "opts": [
+      "x",
+      "y",
+      "v (empty)",
+      "s (\"\")"
+     ],
+     "ans": [
+      2,
+      3
+     ],
+     "ex": "Atomic types like int and double are default-initialized by doing nothing: memory junk. Class types like vector and string run a default constructor."
+    },
+    {
+     "t": "fill",
+     "s": "slides 5-7",
+     "q": "Evaluate each expression.",
+     "blanks": [
+      {
+       "l": "11 / 4",
+       "a": [
+        "2"
+       ]
+      },
+      {
+       "l": "11.0 / 4.0",
+       "a": [
+        "2.75"
+       ]
+      },
+      {
+       "l": "11 % 4",
+       "a": [
+        "3"
+       ]
+      },
+      {
+       "l": "1 / 2",
+       "a": [
+        "0"
+       ]
+      },
+      {
+       "l": "1.0 / 2",
+       "a": [
+        "0.5"
+       ]
+      },
+      {
+       "l": "7 % 3",
+       "a": [
+        "1"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "Integer division needs both operands int and truncates. If one operand is double, the other is promoted to double."
+    },
+    {
+     "t": "fill",
+     "s": "slides 8-9",
+     "q": "A matrix of width W = 5 has cells numbered row by row. Write expressions for the row and column of index, and the Uno update that wraps around N players.",
+     "code": "int W = 5; int H = 3;\nint index = 13;\nint row = ________;\nint col = ________;\nint N; int current;\ncurrent = ________;",
+     "blanks": [
+      {
+       "l": "row",
+       "a": [
+        "index/W",
+        "index/5"
+       ]
+      },
+      {
+       "l": "col",
+       "a": [
+        "index%W",
+        "index%5"
+       ]
+      },
+      {
+       "l": "current",
+       "a": [
+        "(current+1)%N"
+       ]
+      }
+     ],
+     "mode": "code",
+     "ex": "Index 13 is row 13 / 5 = 2, column 13 % 5 = 3. Adding 1 then taking % N wraps the last player back to 0."
+    },
+    {
+     "t": "mc",
+     "s": "slides 10-11",
+     "q": "What does 0.1 + 0.2 == 0.3 evaluate to in C++?",
+     "opts": [
+      "true",
+      "false",
+      "Compile error",
+      "Undefined behavior"
+     ],
+     "ans": 1,
+     "ex": "0.1, 0.2 and 0.3 can't be stored exactly. 0.1 + 0.2 is 0.30000000000000004 while the literal 0.3 is 0.29999999999999998, so == is false. Heads-up: slide 10's table lists 0.1 + 0.2 >= 0.3 as false, but on real hardware it is true, for this same reason. The lesson stands: compare floating-point results by closeness, never with == or !="
+    },
+    {
+     "t": "mc",
+     "s": "slide 12",
+     "q": "int x = 10; What does 3 < x < 7 evaluate to?",
+     "opts": [
+      "false, because 10 is not less than 7",
+      "true, because (3 < x) is true, which is 1, and 1 < 7",
+      "Compile error",
+      "Undefined behavior"
+     ],
+     "ans": 1,
+     "ex": "Chained comparisons don't work in C++. Write 3 < x && x < 7."
+    },
+    {
+     "t": "fill",
+     "s": "slide 14",
+     "q": "Value semantics: give the final values.",
+     "code": "int x = 10 + 5;\nint y = 0;\ny = x;\nx = 20;",
+     "blanks": [
+      {
+       "l": "x",
+       "a": [
+        "20"
+       ]
+      },
+      {
+       "l": "y",
+       "a": [
+        "15"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "Assignment copies a value from one object into another. Variables never switch to refer to a different object (unlike Java or Python)."
+    },
+    {
+     "t": "fill",
+     "s": "slide 18",
+     "q": "Trace the references. What prints, and what are x and y at the end?",
+     "code": "int x = 10 + 5;\nint y = x;\nint &a = x;\nint &b = y;\na = 10;\ncout << x << \" \" << a;\nb = x;\nx = a;",
+     "blanks": [
+      {
+       "l": "Printed",
+       "a": [
+        "10 10"
+       ]
+      },
+      {
+       "l": "Final x",
+       "a": [
+        "10"
+       ]
+      },
+      {
+       "l": "Final y",
+       "a": [
+        "10"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "a is another name for x, b for y. a = 10 changes x. b = x copies 10 into y — it does not re-bind b. References can't be re-bound."
+    },
+    {
+     "t": "fill",
+     "s": "slide 30",
+     "q": "x is at 0x2710, y at 0x2714, ptr at 0x2718. After the code runs, what does each expression print?",
+     "code": "int x = 1;\nint y = 1;\nint *ptr = &x;\nx = 2;\n*ptr = 3;\nptr = &y;\n*ptr = 4;",
+     "blanks": [
+      {
+       "l": "x",
+       "a": [
+        "3"
+       ]
+      },
+      {
+       "l": "ptr",
+       "a": [
+        "0x2714"
+       ]
+      },
+      {
+       "l": "&x",
+       "a": [
+        "0x2710"
+       ]
+      },
+      {
+       "l": "*&x",
+       "a": [
+        "3"
+       ]
+      },
+      {
+       "l": "y",
+       "a": [
+        "4"
+       ]
+      },
+      {
+       "l": "*ptr",
+       "a": [
+        "4"
+       ]
+      },
+      {
+       "l": "&ptr",
+       "a": [
+        "0x2718"
+       ]
+      },
+      {
+       "l": "&*ptr",
+       "a": [
+        "0x2714"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "*ptr = 3 writes x through the pointer. ptr = &y re-points ptr (now holds 0x2714). & and * are inverses: *&x is x and &*ptr is ptr."
+    },
+    {
+     "t": "mc",
+     "s": "slide 20",
+     "q": "After int x = 3; int y = 5; int *ptr = &x; *ptr = 100; ptr = &y; *ptr = -42; what are x and y?",
+     "opts": [
+      "x = 3, y = -42",
+      "x = 100, y = -42",
+      "x = 100, y = 5",
+      "x = -42, y = -42"
+     ],
+     "ans": 1,
+     "ex": "*ptr = 100 sets x. Then ptr is re-pointed at y and *ptr = -42 sets y."
+    },
+    {
+     "t": "multi",
+     "s": "slide 22",
+     "q": "With int x; double y; int *ptr1 = &x; which declarations compile?",
+     "opts": [
+      "double *ptr2 = &y;",
+      "int *p = &y;",
+      "int **ptr_ptr = &ptr1;",
+      "int *q = ptr1;"
+     ],
+     "ans": [
+      0,
+      2,
+      3
+     ],
+     "ex": "Each pointed-to type has its own pointer type and you can't mix them. A pointer to an int* is an int**."
+    },
+    {
+     "t": "multi",
+     "s": "slide 34",
+     "q": "Which expressions are lvalues (objects with an address)?",
+     "opts": [
+      "x",
+      "*ptr",
+      "v[2]",
+      "5",
+      "x + 2",
+      "sqrt(2)"
+     ],
+     "ans": [
+      0,
+      1,
+      2
+     ],
+     "ex": "lvalues are objects at some address. Literals and computed results like x + 2 are rvalues. & may only be applied to lvalues."
+    },
+    {
+     "t": "code",
+     "s": "slides 8-9",
+     "pts": 3,
+     "q": "Write the modular-arithmetic helpers from the exercise.",
+     "starter": "// EFFECTS: row of cell number index in a grid of the given width\nint row_of(int index, int width) {\n  \n}\n// EFFECTS: column of cell number index\nint col_of(int index, int width) {\n  \n}\n// REQUIRES: 0 <= current < n\n// EFFECTS: the next player, wrapping from n - 1 back to 0\nint next_player(int current, int n) {\n  \n}",
+     "sol": "int row_of(int index, int width) { return index / width; }\nint col_of(int index, int width) { return index % width; }\nint next_player(int current, int n) { return (current + 1) % n; }",
+     "test": "#include <cassert>\nint main() {\n  assert(row_of(13, 5) == 2);\n  assert(col_of(13, 5) == 3);\n  assert(row_of(4, 5) == 0 && col_of(4, 5) == 4);\n  assert(row_of(5, 5) == 1 && col_of(5, 5) == 0);\n  assert(next_player(2, 6) == 3);\n  assert(next_player(5, 6) == 0);\n}",
+     "ex": "/ counts whole rows; % gives what is left over."
+    },
+    {
+     "t": "code",
+     "s": "slides 20-23",
+     "pts": 3,
+     "q": "Write larger: return a pointer to whichever int is larger (the first one on a tie). Then the caller can change it through the pointer.",
+     "starter": "int *larger(int *a, int *b) {\n  \n}",
+     "sol": "int *larger(int *a, int *b) {\n  if (*b > *a) { return b; }\n  return a;\n}",
+     "test": "#include <cassert>\nint main() {\n  int x = 3, y = 7;\n  assert(larger(&x, &y) == &y);\n  *larger(&x, &y) = 100;\n  assert(y == 100 && x == 3);\n  int p = 5, q = 5;\n  assert(larger(&p, &q) == &p);\n}",
+     "ex": "Compare the pointed-to values (*a, *b), but return the pointers themselves."
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Machine Model, Part 2",
+   "file": "Lecture 05 - Machine Model Part 2.pdf",
+   "minutes": 20,
+   "topics": "Call stack and frames, pass by value / reference / pointer, return by reference / pointer, null and dangling pointers, storage duration",
+   "items": [
+    {
+     "t": "fill",
+     "s": "slides 5-6",
+     "q": "Trace minOf3 (ints are 4 bytes; count only parameters and local variables).",
+     "code": "int min(int x, int y) {\n  if (x < y) { return x; }\n  else { return y; }\n}\nint minOf3(int x, int y, int z) {\n  int a = min(x, y);\n  int b = min(y, z);\n  return min(a, b);\n}\nint main() {\n  int a = 3;\n  int b = 4;\n  int c = 5;\n  cout << minOf3(a, b, c);\n}",
+     "blanks": [
+      {
+       "l": "Function with the largest frame",
+       "a": [
+        "minOf3",
+        "minof3"
+       ]
+      },
+      {
+       "l": "Max bytes in use at one time",
+       "a": [
+        "40",
+        "40 bytes"
+       ]
+      },
+      {
+       "l": "How many min() frames are created in total",
+       "a": [
+        "3"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "minOf3 holds x, y, z, a, b = 20 bytes. Peak = main (12) + minOf3 (20) + one min (8) = 40 bytes. min is called three times, and each call gets a new frame."
+    },
+    {
+     "t": "mc",
+     "s": "slide 7",
+     "q": "What does this print?",
+     "code": "void swap(int x, int y) {\n  int temp = x;\n  x = y;\n  y = temp;\n}\nint main() {\n  int a = 3;\n  int b = 7;\n  cout << a << \", \" << b;\n  swap(a, b);\n  cout << a << \", \" << b;\n}",
+     "opts": [
+      "3, 77, 3",
+      "3, 73, 7",
+      "3, 7 then a crash",
+      "7, 37, 3"
+     ],
+     "ans": 1,
+     "ex": "Pass by value copies 3 and 7 into the new frame. Swapping the copies leaves a and b alone. (No endl, so the two prints run together.)"
+    },
+    {
+     "t": "fill",
+     "s": "slide 9",
+     "q": "Return by reference: after the call, what are a and b?",
+     "code": "int & selectLargest(int &x, int &y) {\n  if (x > y) { return x; }\n  else { return y; }\n}\nint main() {\n  int a = 3; int b = 7;\n  selectLargest(a, b) = 10;\n}",
+     "blanks": [
+      {
+       "l": "a",
+       "a": [
+        "3"
+       ]
+      },
+      {
+       "l": "b",
+       "a": [
+        "10"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "The call returns an lvalue (b itself), so assigning to the call assigns to b."
+    },
+    {
+     "t": "fill",
+     "s": "slide 14",
+     "q": "Pass by pointer: what is z at the end?",
+     "code": "void addOne(int *x) {\n  *x += 1;\n}\nint main() {\n  int z = 1;\n  int *ptr = &z;\n  *ptr += 1;\n  addOne(&z);\n  addOne(ptr);\n}",
+     "blanks": [
+      {
+       "l": "z",
+       "a": [
+        "4"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "Pass-by-pointer is pass-by-value of an address: the copy of the address still leads back to z."
+    },
+    {
+     "t": "mc",
+     "s": "slide 18",
+     "q": "How is pass-by-reference implemented under the hood?",
+     "opts": [
+      "By copying the whole object",
+      "Via pointers",
+      "By making the variable global",
+      "With a separate stack"
+     ],
+     "ans": 1,
+     "ex": "int &x behaves like int *x with automatic dereferencing."
+    },
+    {
+     "t": "multi",
+     "s": "slides 19-20",
+     "q": "Which statements are true?",
+     "opts": [
+      "int *p1 = nullptr; points to address 0x0",
+      "Dereferencing a null pointer is (usually) a runtime error",
+      "int *p2; is automatically null",
+      "Dereferencing an uninitialized pointer is undefined behavior",
+      "Objects may live at address 0"
+     ],
+     "ans": [
+      0,
+      1,
+      3
+     ],
+     "ex": "An uninitialized pointer holds junk like any primitive; it points somewhere random. No object lives at address 0, which is why null means 'not pointing to anything'."
+    },
+    {
+     "t": "fill",
+     "s": "slide 22",
+     "q": "Name the storage duration.",
+     "blanks": [
+      {
+       "l": "Global variables (live for the whole program)",
+       "a": [
+        "static"
+       ]
+      },
+      {
+       "l": "Local variables (live during their block)",
+       "a": [
+        "automatic"
+       ]
+      },
+      {
+       "l": "You control the lifetime",
+       "a": [
+        "dynamic"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "Static and automatic lifetimes are managed by the compiler."
+    },
+    {
+     "t": "mc",
+     "s": "slide 23",
+     "q": "What does the last line print?",
+     "code": "int * selectLargest(int x, int y) {\n  if (x > y) { return &x; }\n  else { return &y; }\n}\nvoid printAnInt(int anInt) {\n  cout << anInt << endl;\n}\nint main() {\n  int a = 10; int b = 5;\n  int *ptr = selectLargest(a, b);\n  printAnInt(42);\n  cout << *ptr << endl;\n}",
+     "opts": [
+      "10",
+      "42",
+      "5",
+      "Undefined behavior: ptr is dangling"
+     ],
+     "ans": 3,
+     "ex": "x and y are parameters: they die when selectLargest returns. ptr points to a dead object, and printAnInt's frame may reuse that memory (often you'll see 42). Don't return the address of a local."
+    },
+    {
+     "t": "code",
+     "s": "slides 16-18",
+     "pts": 3,
+     "q": "The swap below does nothing. Rewrite it to use pass-by-pointer so swap(&a, &b) swaps.",
+     "starter": "void swap(int x, int y) {\n  int temp = x;\n  x = y;\n  y = temp;\n}",
+     "sol": "void swap(int *x, int *y) {\n  int temp = *x;\n  *x = *y;\n  *y = temp;\n}",
+     "test": "#include <cassert>\nint main() {\n  int a = 3, b = 5;\n  swap(&a, &b);\n  assert(a == 5 && b == 3);\n  swap(&a, &a);\n  assert(a == 5);\n}",
+     "ex": "Dereference to read and write the caller's ints."
+    },
+    {
+     "t": "code",
+     "s": "slide 21",
+     "pts": 3,
+     "q": "find_by_length: return a pointer to the first string of the given length, or nullptr if there is none.",
+     "starter": "#include <vector>\n#include <string>\nusing namespace std;\n\nstring * find_by_length(vector<string> &vec, size_t length) {\n  \n}",
+     "sol": "#include <vector>\n#include <string>\nusing namespace std;\nstring * find_by_length(vector<string> &vec, size_t length) {\n  for (size_t i = 0; i < vec.size(); ++i) {\n    if (vec[i].size() == length) { return &vec[i]; }\n  }\n  return nullptr;\n}",
+     "test": "#include <cassert>\nint main() {\n  vector<string> v = {\"hello\", \"world\", \"from\", \"EECS\", \"280\"};\n  assert(find_by_length(v, 3) == &v[4]);\n  assert(find_by_length(v, 4) == &v[2]);\n  assert(find_by_length(v, 9) == nullptr);\n  *find_by_length(v, 5) = \"howdy\";\n  assert(v[0] == \"howdy\");\n}",
+     "ex": "&vec[i] is the address of the element inside the caller's vector, which outlives the call — unlike a local."
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "title": "const, structs, C-Style ADTs",
+   "file": "Lecture 06 - Const, Structs, ADTs in C.pdf",
+   "minutes": 22,
+   "topics": "const with pointers and references, const parameters, structs, ->, parameter passing rules, C-style ADTs, representation invariants",
+   "items": [
+    {
+     "t": "multi",
+     "s": "slide 5",
+     "q": "Given the declarations, which assignments are legal?",
+     "code": "int x = 3;\nconst int y = 3;\nconst int * ptr1 = &x;\nint * const ptr2 = &x;\nconst int &ref = x;",
+     "opts": [
+      "y = 5;",
+      "*ptr1 = 5;",
+      "ptr1 = &y;",
+      "*ptr2 = 5;",
+      "ptr2 = &x;",
+      "ref = 5;",
+      "x = 5;"
+     ],
+     "ans": [
+      2,
+      3,
+      6
+     ],
+     "ex": "const int * is a read-only pointer (can move, can't write). int * const is a fixed pointer (can write, can't move — even to the same address). A reference-to-const can't be written through, but x itself isn't const."
+    },
+    {
+     "t": "multi",
+     "s": "slide 6",
+     "q": "Which calls in main cause a compile error?",
+     "code": "void teal(const int *a);\nvoid red(int &a);\nvoid purple(int a);\nint main() {\n  const int x = 10;\n  int y = 10;\n}",
+     "opts": [
+      "teal(&x);",
+      "red(x);",
+      "purple(x);",
+      "teal(&y);",
+      "red(y);",
+      "purple(y);"
+     ],
+     "ans": [
+      1
+     ],
+     "ex": "red would get a non-const alias to a const int, which would let it modify x. Copying x (purple) is fine, and adding const (teal(&y)) is always allowed."
+    },
+    {
+     "t": "mc",
+     "s": "slide 4",
+     "q": "const int y = 5; Which declaration does NOT compile?",
+     "opts": [
+      "const int &cref_y = y;",
+      "int &ref_y = y;",
+      "int z = y;",
+      "const int *p = &y;"
+     ],
+     "ans": 1,
+     "ex": "A plain int& would allow changing y. Binding a reference-to-const to it is fine."
+    },
+    {
+     "t": "fill",
+     "s": "slide 20",
+     "q": "Minute question: count the ninjas. What goes in the box? (Here data is an array of 25 Person; the slide's declaration was garbled.)",
+     "code": "struct Person { int age; string name; bool isNinja; };\nstruct Dataset { int size; Person data[25]; };\nint main() {\n  Dataset survey; // assume this has data\n  int count = 0;\n  for (int i = 0; i < 25; ++i) {\n    if ( ____________ ) { ++count; }\n  }\n}",
+     "blanks": [
+      {
+       "l": "Condition",
+       "a": [
+        "survey.data[i].isNinja",
+        "survey.data[i].isNinja==true",
+        "(survey.data[i]).isNinja"
+       ]
+      }
+     ],
+     "mode": "code",
+     "ex": "Index into the array member first, then use . to reach the member of that Person."
+    },
+    {
+     "t": "mc",
+     "s": "slide 22",
+     "q": "const Person p1 = {17, \"Kim\", true}; Which line compiles?",
+     "opts": [
+      "p1.isNinja = false;",
+      "p1 = p2;",
+      "cout << p1.name;",
+      "p1.age++;"
+     ],
+     "ans": 2,
+     "ex": "A const struct and all of its members are read-only. Reading is fine."
+    },
+    {
+     "t": "mc",
+     "s": "slide 23",
+     "q": "Person *ptr = &p; Which line is NOT equivalent to the others?",
+     "opts": [
+      "p.age = 34;",
+      "(*ptr).age = 34;",
+      "ptr->age = 34;",
+      "*ptr.age = 34;"
+     ],
+     "ans": 3,
+     "ex": "The . binds tighter than *, so *ptr.age tries ptr.age — but ptr is a pointer. Use (*ptr).age or ptr->age."
+    },
+    {
+     "t": "mc",
+     "s": "slide 24",
+     "q": "Why doesn't Xin ever age?",
+     "code": "void train(Person *p) { p->isNinja = true; }\nvoid birthday(Person p) { p.age += 1; }\nvoid describe(const Person &p) {\n  cout << \"Name: \" << p.name << \", Age: \" << p.age << endl;\n}\nint main() {\n  Person p = { 34, \"Xin\", false };\n  train(&p);\n  birthday(p);\n  describe(p); // Name: Xin, Age: 34\n}",
+     "opts": [
+      "birthday takes Person by value, so it increments a copy",
+      "describe is const",
+      "train resets the age",
+      "age is private"
+     ],
+     "ans": 0,
+     "ex": "train uses a pointer (and ->) so it modifies the original. describe takes const & because it only reads a potentially large object."
+    },
+    {
+     "t": "mc",
+     "s": "slide 25",
+     "q": "A function needs to read (not modify) a potentially large Person. Which parameter is best?",
+     "opts": [
+      "void func(Person p);",
+      "void func(Person &p);",
+      "void func(const Person &p);",
+      "void func(Person *p);"
+     ],
+     "ans": 2,
+     "ex": "Large + no modification → const reference (or const pointer). Large + modify → reference or pointer. Small → just copy."
+    },
+    {
+     "t": "mc",
+     "s": "slide 30",
+     "q": "Which Triangle_scale is written correctly?",
+     "code": "// A\nvoid Triangle_scale(const Triangle *tri, double s) { tri->a *= s; tri->b *= s; tri->c *= s; }\n// B\nvoid Triangle_scale(Triangle tri, double s) { tri.a *= s; tri.b *= s; tri.c *= s; }\n// C\nvoid Triangle_scale(Triangle *tri, double s) { a *= s; b *= s; c *= s; }\n// D\nvoid Triangle_scale(Triangle *tri, double s) { tri->a *= s; tri->b *= s; tri->c *= s; }\n// E\nvoid Triangle_scale(double s) { t1.a *= s; t1.b *= s; t1.c *= s; }",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E"
+     ],
+     "ans": 3,
+     "ex": "A can't modify through a pointer-to-const. B scales a copy. C has no a, b, c in scope. E refers to main's local t1, which isn't in scope."
+    },
+    {
+     "t": "multi",
+     "s": "slides 33-34",
+     "q": "Triangle's representation invariants are positive sides plus the triangle inequality. Which (a, b, c) are valid?",
+     "opts": [
+      "(3, 4, 5)",
+      "(4, 5, 8.3)",
+      "(4, 5, 9)",
+      "(-3, 4, 5)"
+     ],
+     "ans": [
+      0,
+      1
+     ],
+     "ex": "4 + 5 > 8.3 holds, but 4 + 5 > 9 does not (it's equal). Negative sides break positivity."
+    },
+    {
+     "t": "mc",
+     "s": "slides 37, 44",
+     "q": "Why is cout << t1.a + t1.b + t1.c; bad code, even though it prints the right perimeter today?",
+     "opts": [
+      "It is slow",
+      "It depends on the representation (an implementation detail) instead of the interface",
+      "a, b, c are private",
+      "Triangles have no perimeter"
+     ],
+     "ans": 1,
+     "ex": "If the representation changes (e.g. to a, b, theta), this breaks. Use Triangle_perimeter. The same rule applies to tests: don't read mat.data directly."
+    },
+    {
+     "t": "code",
+     "s": "slides 27-35",
+     "pts": 4,
+     "q": "Write a C-style Triangle ADT: Triangle_init (assert the invariants), Triangle_perimeter (pointer to const), and Triangle_scale.",
+     "starter": "#include <cassert>\n\nstruct Triangle {\n  double a, b, c;\n};\n\n// REQUIRES: sides are positive and obey the triangle inequality\nvoid Triangle_init(Triangle *tri, double a_in, double b_in, double c_in) {\n  \n}\n\ndouble Triangle_perimeter(const Triangle *tri) {\n  \n}\n\nvoid Triangle_scale(Triangle *tri, double s) {\n  \n}",
+     "sol": "#include <cassert>\nstruct Triangle { double a, b, c; };\nvoid Triangle_init(Triangle *tri, double a_in, double b_in, double c_in) {\n  assert(0 < a_in && 0 < b_in && 0 < c_in);\n  assert(a_in + b_in > c_in && a_in + c_in > b_in && b_in + c_in > a_in);\n  tri->a = a_in; tri->b = b_in; tri->c = c_in;\n}\ndouble Triangle_perimeter(const Triangle *tri) { return tri->a + tri->b + tri->c; }\nvoid Triangle_scale(Triangle *tri, double s) { tri->a *= s; tri->b *= s; tri->c *= s; }",
+     "test": "int main() {\n  Triangle t1;\n  Triangle_init(&t1, 3, 4, 5);\n  assert(Triangle_perimeter(&t1) == 12);\n  Triangle_scale(&t1, 2);\n  assert(Triangle_perimeter(&t1) == 24);\n  Triangle t2;\n  Triangle_init(&t2, 2, 2, 2);\n  Triangle_scale(&t2, 0.5);\n  assert(Triangle_perimeter(&t2) == 3);\n}",
+     "ex": "Create, initialize, use. Pass a pointer so functions work on the original; const when only reading."
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "title": "Streams and I/O",
+   "file": "Lecture 07 - Streams and IO.pdf",
+   "minutes": 20,
+   "topics": "cin/cout, redirection and pipes, file streams, exit codes, >> and getline, stringstreams, argc/argv",
+   "items": [
+    {
+     "t": "fill",
+     "s": "slides 5-8",
+     "q": "Name the shell operator.",
+     "blanks": [
+      {
+       "l": "Feed a file into cin",
+       "a": [
+        "<"
+       ]
+      },
+      {
+       "l": "Send cout into a file",
+       "a": [
+        ">"
+       ]
+      },
+      {
+       "l": "Send one program's cout into the next program's cin",
+       "a": [
+        "|"
+       ]
+      }
+     ],
+     "mode": "code",
+     "ex": "./game.exe < choices.txt, ls > temp.txt, ./game.exe | grep 'battle' > battles.log"
+    },
+    {
+     "t": "mc",
+     "s": "slide 3",
+     "q": "In EECS 280 projects, where must all output go, including error messages?",
+     "opts": [
+      "cerr",
+      "cout",
+      "A log file",
+      "Either, as long as it is consistent"
+     ],
+     "ans": 1,
+     "ex": "The slides are explicit: cerr is not used in EECS 280."
+    },
+    {
+     "t": "fill",
+     "s": "slide 12",
+     "q": "Exit codes: give the value of echo $? after each.",
+     "blanks": [
+      {
+       "l": "A successful command",
+       "a": [
+        "0"
+       ]
+      },
+      {
+       "l": "Segmentation fault (SIGSEGV, 128 + 11)",
+       "a": [
+        "139"
+       ]
+      },
+      {
+       "l": "Failed assert / abort (SIGABRT, 128 + 6)",
+       "a": [
+        "134"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "The return value of main sets the exit code, and the compiler adds return 0 at the end of main."
+    },
+    {
+     "t": "mc",
+     "s": "slides 10-11",
+     "q": "Which is the right way to open a file for reading and handle failure?",
+     "opts": [
+      "ifstream fin(\"order.txt\"); if (!fin.is_open()) { cout << \"open failed\" << endl; return 1; }",
+      "ofstream fin(\"order.txt\"); if (!fin) return 0;",
+      "ifstream fin; fin >> \"order.txt\";",
+      "cin.open(\"order.txt\");"
+     ],
+     "ans": 0,
+     "ex": "Create an ifstream with the file name, check is_open(), and return a nonzero exit code on failure. Note ofstream would overwrite an existing file."
+    },
+    {
+     "t": "mc",
+     "s": "slide 21",
+     "q": "hello.txt contains \"hello\" then \"world!\" on two lines. What does this print?",
+     "code": "ifstream fin(\"hello.txt\");\nstring word;\nwhile (fin) {\n  fin >> word;\n  cout << word << endl;\n}",
+     "opts": [
+      "hello / world!",
+      "hello / world! / world!",
+      "hello",
+      "Nothing"
+     ],
+     "ans": 1,
+     "ex": "The read and the check are separated: the third read fails, but the old word is printed anyway. Use while (fin >> word)."
+    },
+    {
+     "t": "mc",
+     "s": "slide 21",
+     "q": "After fin >> word reads \"hello\", the next getline(fin, line) returns an empty line. Why, and what's the fix?",
+     "opts": [
+      "getline is broken; use >> only",
+      "The newline after \"hello\" is still in the stream; add fin >> ws before getline",
+      "The file must be reopened",
+      "word must be a char"
+     ],
+     "ans": 1,
+     "ex": ">> stops before whitespace, leaving the newline for getline to read as an empty line. fin >> ws skips it."
+    },
+    {
+     "t": "fill",
+     "s": "slide 20",
+     "q": "Given the file below, the program prints each course that \"juett\" teaches. What is printed?",
+     "code": "// File:\n// 3 classes\n// 101 2 alford begley\n// 280 3 bogaerts juett razak\n// 281 2 darden paoletti\nint n_classes; fin >> n_classes;\nstring ignore; fin >> ignore;\nfor (int c = 0; c < n_classes; ++c) {\n  string course; int n_faculty;\n  fin >> course >> n_faculty;\n  for (int f = 0; f < n_faculty; ++f) {\n    string faculty; fin >> faculty;\n    if (faculty == \"juett\") { cout << course << endl; }\n  }\n}",
+     "blanks": [
+      {
+       "l": "Output",
+       "a": [
+        "280"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "Read the count, skip the word 'classes', then for each course read its name and faculty count, then that many names."
+    },
+    {
+     "t": "fill",
+     "s": "slides 30-32",
+     "q": "$ ./redact bee in.txt out.txt 10",
+     "blanks": [
+      {
+       "l": "argc",
+       "a": [
+        "5"
+       ]
+      },
+      {
+       "l": "argv[0]",
+       "a": [
+        "./redact"
+       ]
+      },
+      {
+       "l": "argv[3]",
+       "a": [
+        "out.txt"
+       ]
+      },
+      {
+       "l": "Code to get int 10 from argv",
+       "a": [
+        "stoi(argv[4])",
+        "std::stoi(argv[4])",
+        "atoi(argv[4])"
+       ]
+      }
+     ],
+     "mode": "code",
+     "ex": "argv[0] is the program, so argc is one larger than the number of your arguments. argv elements are C-strings: parse numbers with stoi or stod."
+    },
+    {
+     "t": "multi",
+     "s": "slide 35",
+     "q": "Which comparisons with argv do what you expect?",
+     "opts": [
+      "argv[1] == \"--debug\"",
+      "std::string(argv[1]) == \"--debug\"",
+      "argv[1] == \"--debug\"s",
+      "argv[1] == argv[2]",
+      "std::string(argv[1]) == argv[2]"
+     ],
+     "ans": [
+      1,
+      2,
+      4
+     ],
+     "ex": "Comparing two char pointers compares addresses. At least one operand must be a std::string."
+    },
+    {
+     "t": "mc",
+     "s": "slide 36",
+     "q": "Goal: ./sum 1 2 3 4 5 prints \"sum is 15\". Which implementation is correct?",
+     "code": "// A\nfor (int i = 0; i < argc; ++i) { sum += atoi(argv[i]); }\n// B\nfor (int i = 1; i < argc; ++i) { sum += atoi(argv[i]); }\n// C\nfor (int i = 1; i < argc; ++i) { sum += (int) argv[i]; }\n// D\nchar *sum = argv; for (int i = 0; sum != '\\0'; ++i) { sum += argv[i]; }",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "ans": 1,
+     "ex": "B starts after the program name and parses each string. A also adds atoi(\"./sum\"), which happens to be 0, so it relies on luck. C adds addresses. D doesn't even type-check."
+    },
+    {
+     "t": "mc",
+     "s": "slides 25-28",
+     "q": "Why does Image_print take std::ostream& os instead of printing to cout?",
+     "opts": [
+      "ostream is faster",
+      "The same function can write to cout, an ofstream, or an ostringstream for unit tests",
+      "cout can't print images",
+      "References are required for all parameters"
+     ],
+     "ans": 1,
+     "ex": "Pass streams by reference with the generic istream/ostream types. istringstream likewise simulates input from a hard-coded string."
+    },
+    {
+     "t": "code",
+     "s": "slides 18, 27-28, 37",
+     "pts": 4,
+     "q": "Write redact: read words from in and write every word except to_remove to out, each followed by a space. It must work with any streams (tests use stringstreams).",
+     "starter": "#include <iostream>\n#include <string>\nusing namespace std;\n\nvoid redact(istream &in, ostream &out, const string &to_remove) {\n  \n}",
+     "sol": "#include <iostream>\n#include <string>\nusing namespace std;\nvoid redact(istream &in, ostream &out, const string &to_remove) {\n  string word;\n  while (in >> word) {\n    if (word != to_remove) { out << word << \" \"; }\n  }\n}",
+     "test": "#include <sstream>\n#include <cassert>\nint main() {\n  istringstream in(\"the bee is a bee\\nsaid bee\");\n  ostringstream out;\n  redact(in, out, \"bee\");\n  assert(out.str() == \"the is a said \");\n  istringstream empty(\"\");\n  ostringstream out2;\n  redact(empty, out2, \"x\");\n  assert(out2.str() == \"\");\n}",
+     "ex": "while (in >> word) both reads and checks, stopping cleanly at end of input."
+    },
+    {
+     "t": "code",
+     "s": "slide 36",
+     "pts": 3,
+     "q": "Write sum_args: add up the numeric command-line arguments (skip the program name).",
+     "starter": "#include <string>\nusing namespace std;\n\nint sum_args(int argc, char *argv[]) {\n  \n}",
+     "sol": "#include <string>\nusing namespace std;\nint sum_args(int argc, char *argv[]) {\n  int sum = 0;\n  for (int i = 1; i < argc; ++i) { sum += stoi(argv[i]); }\n  return sum;\n}",
+     "test": "#include <cassert>\nint main() {\n  char a0[] = \"./sum\", a1[] = \"1\", a2[] = \"2\", a3[] = \"3\", a4[] = \"4\", a5[] = \"5\";\n  char *argv[] = {a0, a1, a2, a3, a4, a5};\n  assert(sum_args(6, argv) == 15);\n  assert(sum_args(1, argv) == 0);\n  char b1[] = \"-7\", b2[] = \"10\";\n  char *argv2[] = {a0, b1, b2};\n  assert(sum_args(3, argv2) == 3);\n}",
+     "ex": "argv[0] is the program name; your arguments start at 1."
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "title": "Abstract Data Types in C++",
+   "file": "Lecture 08 - Abstract Data Types in C++.pdf",
+   "minutes": 22,
+   "topics": "Classes, member functions, this, const members, public/private, constructors, member initializer lists, implicit constructors, invariants",
+   "items": [
+    {
+     "t": "mc",
+     "s": "slide 5",
+     "q": "In t1.scale(2), how does scale know which Triangle to change?",
+     "opts": [
+      "It uses a global variable",
+      "The compiler passes t1's address as the hidden this pointer",
+      "scale copies t1",
+      "You must pass &t1 yourself"
+     ],
+     "ans": 1,
+     "ex": "this plays the role of the tri pointer from C-style ADTs, supplied automatically."
+    },
+    {
+     "t": "mc",
+     "s": "slide 10",
+     "q": "What's wrong with halfPerimeter?",
+     "code": "class Triangle {\n  double a, b, c;\npublic:\n  Triangle(double a, double b, double c) : a(a), b(b), c(c) {}\n  double perimeter() const { return a + b + c; }\n  void scale(double s) { a *= s; b *= s; c *= s; }\n  void shrink(double s) { scale(1.0 / s); }\n  double halfPerimeter() const {\n    shrink(2);\n    return perimeter();\n  }\n};",
+     "opts": [
+      "A const is missing on shrink()",
+      "The this keyword is missing somewhere",
+      "The call to shrink(2) won't compile",
+      "It computes the wrong result",
+      "The call to perimeter() won't compile"
+     ],
+     "ans": 2,
+     "ex": "Inside a const member function, this is a pointer-to-const, so only const members may be called. shrink modifies the object, so it can't be const — halfPerimeter should not shrink at all (return perimeter() / 2)."
+    },
+    {
+     "t": "mc",
+     "s": "slide 12",
+     "q": "Is it OK for isSame to read the private members of another Triangle?",
+     "code": "bool isSame(const Triangle &other) {\n  return a == other.a && b == other.b && c == other.c;\n}",
+     "opts": [
+      "Yes",
+      "No"
+     ],
+     "ans": 0,
+     "ex": "Access control is per class, not per object. Code inside Triangle may use private members of any Triangle."
+    },
+    {
+     "t": "mc",
+     "s": "slide 15",
+     "q": "With members declared a, b, c and the initializer list : c(c_in), b(b_in), a(a_in), which is initialized first?",
+     "opts": [
+      "c",
+      "a",
+      "b",
+      "It is undefined"
+     ],
+     "ans": 1,
+     "ex": "Initialization follows declaration order. The order of the initializer list is ignored (and g++ -Wall warns)."
+    },
+    {
+     "t": "multi",
+     "s": "slide 16",
+     "q": "Triangle has constructors Triangle(), Triangle(double side) and Triangle(double, double, double). Which declarations compile?",
+     "opts": [
+      "Triangle t1;",
+      "Triangle t2(10);",
+      "Triangle t3(3, 4, 5);",
+      "Triangle t4(3, 4);"
+     ],
+     "ans": [
+      0,
+      1,
+      2
+     ],
+     "ex": "There is no matching two-argument constructor."
+    },
+    {
+     "t": "mc",
+     "s": "slide 18",
+     "q": "When does the compiler provide an implicit default constructor?",
+     "opts": [
+      "Always",
+      "Only if you didn't define any constructors",
+      "Only for structs",
+      "Never"
+     ],
+     "ans": 1,
+     "ex": "It also always provides an implicit copy constructor that copies each member."
+    },
+    {
+     "t": "mc",
+     "s": "slide 19",
+     "q": "Coffee has only Coffee(int creams, int sugars) and Coffee(int creams, int sugars, bool isDecaf); its data members are private; print() is const; addCream() is not. Which snippet compiles?",
+     "code": "// A\nCoffee c1; c1.addCream(); c1.print();\n// B\nCoffee c2(2, 2); if (c2.isDecaf) { c2.print(); }\n// C\nCoffee c3(2, 2, false); const Coffee &c3_r = c3; c3.print(); c3_r.print();\n// D\nCoffee c3(2, 2, false); const Coffee &c3_r = c3; c3.addCream(); c3_r.addCream();\n// E\nCoffee c4(true); c4.addSugar(); c4.print();",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E"
+     ],
+     "ans": 2,
+     "ex": "A: no default constructor. B: isDecaf is private. D: addCream through a const reference. E: no one-argument constructor."
+    },
+    {
+     "t": "multi",
+     "s": "slide 21",
+     "q": "Professor has members string name; vector<string> students; Coffee favCoffee; Triangle favTriangle. Coffee has no default constructor; Triangle has (), (double) and (double, double, double). Which constructors compile?",
+     "code": "// A\nProfessor(const string &name) : name(name) { }\n// B\nProfessor(int creams, int sugars) : favCoffee(creams, sugars) { }\n// C\nProfessor(const string &name, const string &student) : name(name) { students.push_back(student); }\n// D\nProfessor(const Coffee &coffee) : name(\"Laura\"), favCoffee(coffee), favTriangle(3, 5) { }",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "ans": [
+      1
+     ],
+     "ex": "Members left out of the initializer list are default-initialized. Coffee has no default constructor, so A and C fail. D calls a Triangle(double, double) that doesn't exist."
+    },
+    {
+     "t": "mc",
+     "s": "slide 29",
+     "q": "What is the only language difference between struct and class in C++?",
+     "opts": [
+      "classes can have member functions",
+      "Default member access: struct is public, class is private",
+      "structs can't have constructors",
+      "classes live on the heap"
+     ],
+     "ans": 1,
+     "ex": "By convention, structs are used C-style (plain data) and classes for ADTs."
+    },
+    {
+     "t": "mc",
+     "s": "slide 30",
+     "q": "Why does Professor(int creams, int sugars) { favCoffee = Coffee(creams, sugars); } fail to compile?",
+     "opts": [
+      "Assignment isn't allowed in constructors",
+      "favCoffee must first be default-constructed before the body runs, and Coffee has no default constructor",
+      "Coffee(creams, sugars) is not a valid expression",
+      "It compiles fine"
+     ],
+     "ans": 1,
+     "ex": "Always use the member initializer list when you can."
+    },
+    {
+     "t": "code",
+     "s": "slides 12-13",
+     "pts": 4,
+     "q": "Write the Chicken ADT from the exercise. (getRoadsCrossed is added so the tests can check crossRoad.)",
+     "starter": "#include <string>\n#include <iostream>\nusing namespace std;\n\nclass Chicken {\nprivate:\n  int age;\n  string name;\n  int roadsCrossed;\npublic:\n  // Chicken(const string &name_in, int age_in, int roads_in)\n  // Chicken(const string &name_in)  -> age 0, roads 0 (delegate!)\n  // getName(), getAge(), getRoadsCrossed()\n  // crossRoad() adds 1; talk() prints \"bawwk\" and a newline\n};",
+     "sol": "#include <string>\n#include <iostream>\nusing namespace std;\nclass Chicken {\nprivate:\n  int age;\n  string name;\n  int roadsCrossed;\npublic:\n  Chicken(const string &name_in, int age_in, int roads_in) : age(age_in), name(name_in), roadsCrossed(roads_in) {}\n  Chicken(const string &name_in) : Chicken(name_in, 0, 0) {}\n  const string &getName() const { return name; }\n  int getAge() const { return age; }\n  int getRoadsCrossed() const { return roadsCrossed; }\n  void crossRoad() { ++roadsCrossed; }\n  void talk() const { cout << \"bawwk\" << endl; }\n};",
+     "test": "#include <cassert>\n#include <sstream>\nint main() {\n  Chicken a(\"Myrtle\", 3, 2);\n  assert(a.getName() == \"Myrtle\" && a.getAge() == 3 && a.getRoadsCrossed() == 2);\n  Chicken b(\"Heihei\");\n  assert(b.getAge() == 0 && b.getRoadsCrossed() == 0);\n  b.crossRoad(); b.crossRoad();\n  assert(b.getRoadsCrossed() == 2);\n  const Chicken &cb = b;\n  assert(cb.getName() == \"Heihei\");\n  ostringstream buf;\n  streambuf *old = cout.rdbuf(buf.rdbuf());\n  cb.talk();\n  cout.rdbuf(old);\n  assert(buf.str() == \"bawwk\\n\");\n}",
+     "ex": "The one-argument constructor delegates in the initializer list. Getters and talk are const so they work on const Chickens."
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "title": "Operator Overloading and Inheritance",
+   "file": "Lecture 09 - Operator Overloading and Inheritance.pdf",
+   "minutes": 22,
+   "topics": "Overloading and signatures, operator overloading, operator<<, delegating constructors, inheritance, base constructors, ctor/dtor order, name lookup and hiding, protected",
+   "items": [
+    {
+     "t": "multi",
+     "s": "slides 2-3",
+     "q": "Which pairs can coexist as overloads in one scope?",
+     "opts": [
+      "int add(int, int) and Matrix add(const Matrix&, const Matrix&)",
+      "int f(int) and double f(int)",
+      "int *at(int, int) and const int *at(int, int) const as members",
+      "void g(double) and void g(int)"
+     ],
+     "ans": [
+      0,
+      2,
+      3
+     ],
+     "ex": "A signature is the name plus parameter types (plus const for member functions) — not the return type."
+    },
+    {
+     "t": "mc",
+     "s": "slide 7",
+     "q": "Which function does a + b call for two Matrix objects?",
+     "opts": [
+      "a.add(b)",
+      "operator+(a, b)",
+      "Matrix::plus(a, b)",
+      "It can't compile for user types"
+     ],
+     "ans": 1,
+     "ex": "Think of an operator as a function call. Project 3 defines operator< for Cards the same way."
+    },
+    {
+     "t": "mc",
+     "s": "slide 8",
+     "q": "Which declaration makes cout << card << endl; work?",
+     "opts": [
+      "void operator<<(Card c);",
+      "std::ostream &operator<<(std::ostream &os, const Card &c);",
+      "std::ostream operator<<(const Card &c, std::ostream os);",
+      "Card &operator<<(std::ostream &os);"
+     ],
+     "ans": 1,
+     "ex": "A non-member taking the stream by reference and returning it by reference, so calls can chain."
+    },
+    {
+     "t": "mc",
+     "s": "slide 11",
+     "q": "What does Triangle(double side_in) { Triangle(side_in, side_in, side_in); } actually do?",
+     "opts": [
+      "Delegates to the three-argument constructor",
+      "Creates a temporary Triangle that is thrown away; this object's members stay uninitialized",
+      "Compile error",
+      "Recursion"
+     ],
+     "ans": 1,
+     "ex": "Delegation must be done in the initializer list: Triangle(double side_in) : Triangle(side_in, side_in, side_in) { }"
+    },
+    {
+     "t": "multi",
+     "s": "slide 20",
+     "q": "Bird has only Bird(const string &name_in). Which Chicken constructors compile?",
+     "opts": [
+      "Chicken(const string &name_in) : Bird(name_in), roadsCrossed(0) {}",
+      "Chicken() : roadsCrossed(0) {}"
+     ],
+     "ans": [
+      0
+     ],
+     "ex": "A derived constructor always calls a base constructor. Without an explicit call, it calls the base default constructor — which Bird doesn't have."
+    },
+    {
+     "t": "mc",
+     "s": "slide 21",
+     "q": "class Duck : Bird { ... }; with no keyword. What kind of inheritance is that?",
+     "opts": [
+      "public",
+      "private",
+      "protected",
+      "virtual"
+     ],
+     "ans": 1,
+     "ex": "For class the default is private (for struct, public). Always write public."
+    },
+    {
+     "t": "fill",
+     "s": "slide 27",
+     "q": "Duck derives from Bird, which derives from Animal. Each constructor and destructor prints its class name. List the order (comma-separated) for Duck d(\"Scrooge\"); then d dying.",
+     "blanks": [
+      {
+       "l": "Constructors",
+       "a": [
+        "Animal,Bird,Duck"
+       ]
+      },
+      {
+       "l": "Destructors",
+       "a": [
+        "Duck,Bird,Animal"
+       ]
+      }
+     ],
+     "mode": "code",
+     "ex": "Constructors run top-down (base first); destructors run bottom-up."
+    },
+    {
+     "t": "mc",
+     "s": "slide 30",
+     "q": "Chicken declares only void talk(int volumeLevel) const. Bird has void talk() const. What does c.talk(); do?",
+     "opts": [
+      "Calls Bird::talk()",
+      "Calls Chicken::talk with volumeLevel 0",
+      "Compile error: Chicken's talk hides Bird's, and the parameters don't match",
+      "Prints nothing"
+     ],
+     "ans": 2,
+     "ex": "Name lookup stops at the first scope with a matching name; only the name, not the signature, is considered."
+    },
+    {
+     "t": "mc",
+     "s": "slides 31-33",
+     "q": "Chicken::talk wants Bird's age to decide whether to tweet. age is private in Bird. What's the best fix?",
+     "opts": [
+      "Make age public",
+      "Make age protected",
+      "Use a public getter: getAge()",
+      "Copy age into Chicken"
+     ],
+     "ans": 2,
+     "ex": "protected works but exposes Bird's implementation to every derived class. Call Bird::talk() to reach the hidden base version."
+    },
+    {
+     "t": "code",
+     "s": "slides 7-8",
+     "pts": 3,
+     "q": "Overload operator<< and operator== for Card. Printing gives \"[rank] of [suit]\".",
+     "starter": "#include <iostream>\n#include <string>\nusing namespace std;\n\nstruct Card {\n  string rank;\n  string suit;\n};\n\n// operator<< here\n\n// operator== here",
+     "sol": "#include <iostream>\n#include <string>\nusing namespace std;\nstruct Card { string rank; string suit; };\nostream &operator<<(ostream &os, const Card &c) { os << c.rank << \" of \" << c.suit; return os; }\nbool operator==(const Card &a, const Card &b) { return a.rank == b.rank && a.suit == b.suit; }",
+     "test": "#include <sstream>\n#include <cassert>\nint main() {\n  Card c{\"Ace\", \"Spades\"};\n  ostringstream s;\n  s << c << \"!\";\n  assert(s.str() == \"Ace of Spades!\");\n  assert(c == (Card{\"Ace\", \"Spades\"}));\n  assert(!(c == (Card{\"Ace\", \"Hearts\"})));\n}",
+     "ex": "Return the stream by reference so << can chain."
+    },
+    {
+     "t": "code",
+     "s": "slides 18, 31-33",
+     "pts": 4,
+     "q": "Finish Chicken : public Bird. Its constructor passes the name to Bird. talk() prints \"bawwk\" if getAge() >= 1; baby chicks call Bird::talk() instead.",
+     "starter": "#include <iostream>\n#include <string>\nusing namespace std;\n\nclass Bird {\nprivate:\n  int age;\n  string name;\npublic:\n  Bird(const string &name_in) : age(0), name(name_in) {}\n  string getName() const { return name; }\n  int getAge() const { return age; }\n  void haveBirthday() { ++age; }\n  void talk() const { cout << \"tweet\" << endl; }\n};\n\nclass Chicken : public Bird {\nprivate:\n  int roadsCrossed;\npublic:\n  \n};",
+     "sol": "#include <iostream>\n#include <string>\nusing namespace std;\nclass Bird {\nprivate:\n  int age;\n  string name;\npublic:\n  Bird(const string &name_in) : age(0), name(name_in) {}\n  string getName() const { return name; }\n  int getAge() const { return age; }\n  void haveBirthday() { ++age; }\n  void talk() const { cout << \"tweet\" << endl; }\n};\nclass Chicken : public Bird {\nprivate:\n  int roadsCrossed;\npublic:\n  Chicken(const string &name_in) : Bird(name_in), roadsCrossed(0) {}\n  void crossRoad() { ++roadsCrossed; }\n  void talk() const {\n    if (getAge() >= 1) { cout << \"bawwk\" << endl; }\n    else { Bird::talk(); }\n  }\n};",
+     "test": "#include <sstream>\n#include <cassert>\nint main() {\n  Chicken c(\"Myrtle\");\n  assert(c.getName() == \"Myrtle\");\n  ostringstream buf;\n  streambuf *old = cout.rdbuf(buf.rdbuf());\n  c.talk();\n  c.haveBirthday();\n  c.talk();\n  cout.rdbuf(old);\n  assert(buf.str() == \"tweet\\nbawwk\\n\");\n}",
+     "ex": "Base-class state is reached through Bird's public interface; Bird::talk() calls the hidden base version."
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "title": "Polymorphism",
+   "file": "Lecture 10 - Polymorphism.pdf",
+   "minutes": 22,
+   "topics": "Subtype polymorphism, slicing, static vs dynamic type, upcasts and downcasts, virtual and override, abstract classes, interfaces, factories, Liskov substitution",
+   "items": [
+    {
+     "t": "mc",
+     "s": "slides 3-4",
+     "q": "Chicken c(\"Myrtle\"); Bird b = c; What happens?",
+     "opts": [
+      "Compile error",
+      "It compiles and copies only the Bird part of the Chicken (slicing)",
+      "b refers to c",
+      "Undefined behavior"
+     ],
+     "ans": 1,
+     "ex": "Value semantics tries to fit a Chicken's data into a Bird's space. Use a Bird* or Bird& to work with the Chicken indirectly."
+    },
+    {
+     "t": "multi",
+     "s": "slide 7",
+     "q": "Given Bird b; Chicken c; Duck d; which snippets compile (are safe)?",
+     "code": "// 1\nBird *bPtr = &b; Chicken *cPtr = bPtr;\n// 2\nBird *bPtr = &b; bPtr = &d; bPtr = &c;\n// 3\nBird &bRef = c; Chicken &cRef = bRef;\n// 4\nBird &bRef = d;",
+     "opts": [
+      "1",
+      "2",
+      "3",
+      "4"
+     ],
+     "ans": [
+      1,
+      3
+     ],
+     "ex": "Upcasts (derived → base) are implicit and safe. Downcasts (base → derived) don't compile implicitly, for pointers and references alike."
+    },
+    {
+     "t": "fill",
+     "s": "slide 8",
+     "q": "Bird *ptr; then, since random() returned 0.3, ptr = &c; (c is a Chicken).",
+     "blanks": [
+      {
+       "l": "Static type of ptr",
+       "a": [
+        "Bird*",
+        "Bird *"
+       ]
+      },
+      {
+       "l": "Dynamic type after the assignment",
+       "a": [
+        "Chicken*",
+        "Chicken *"
+       ]
+      }
+     ],
+     "mode": "code",
+     "ex": "The static type is fixed at compile time; the dynamic type is what it points to at run time, always the static type or something derived from it."
+    },
+    {
+     "t": "mc",
+     "s": "slides 9, 12",
+     "q": "talk() is NOT virtual. allTalk calls birds[i]->talk() on {Chicken, Duck, Duck, Eagle}. What prints?",
+     "opts": [
+      "bawwk, quack, quack, screech",
+      "tweet, tweet, tweet, tweet",
+      "bawwk ×4",
+      "Undefined"
+     ],
+     "ans": 1,
+     "ex": "Non-virtual functions use static binding, from the static type Bird*. Declaring talk virtual makes each call use the dynamic type."
+    },
+    {
+     "t": "fill",
+     "s": "slide 21",
+     "q": "Exercise: what does each line print?",
+     "code": "class Fruit { public: int f1() { return 1; } virtual int f2() { return 2; } };\nclass Citrus : public Fruit { public: int f1() { return 3; } int f2() override { return 4; } };\nclass Lemon : public Citrus { public: int f1() { return 5; } int f2() override { return 6; } };\nint main() {\n  Fruit fruit; Citrus citrus; Lemon lemon;\n  Fruit *fPtr = &lemon;\n  Citrus *cPtr = &citrus;\n  cout << fruit.f2();   // (a)\n  cout << citrus.f1();  // (b)\n  cout << fPtr->f1();   // (c)\n  cout << fPtr->f2();   // (d)\n  cout << cPtr->f2();   // (e)\n  cPtr = &lemon;\n  cout << cPtr->f1();   // (f)\n  cout << cPtr->f2();   // (g)\n}",
+     "blanks": [
+      {
+       "l": "(a)",
+       "a": [
+        "2"
+       ]
+      },
+      {
+       "l": "(b)",
+       "a": [
+        "3"
+       ]
+      },
+      {
+       "l": "(c)",
+       "a": [
+        "1"
+       ]
+      },
+      {
+       "l": "(d)",
+       "a": [
+        "6"
+       ]
+      },
+      {
+       "l": "(e)",
+       "a": [
+        "4"
+       ]
+      },
+      {
+       "l": "(f)",
+       "a": [
+        "3"
+       ]
+      },
+      {
+       "l": "(g)",
+       "a": [
+        "6"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "f1 is non-virtual: chosen by the static type (Fruit* → 1, Citrus* → 3). f2 is virtual: chosen by the object (Lemon → 6, Citrus → 4)."
+    },
+    {
+     "t": "multi",
+     "s": "slide 23",
+     "q": "Bird has virtual void talk() const. Which Duck members are compile errors?",
+     "opts": [
+      "void tak() const { ... }",
+      "void tak() const override { ... }",
+      "void talk() override { ... }",
+      "void talk() const override { ... }"
+     ],
+     "ans": [
+      1,
+      2
+     ],
+     "ex": "Without override, the typo tak quietly compiles as a new function. override makes the compiler check the signature matches a base virtual (including const)."
+    },
+    {
+     "t": "multi",
+     "s": "slide 26",
+     "q": "Animal has pure virtual talk(); Bird : Animal doesn't override it; Cow and Duck : Bird do. Which declarations compile?",
+     "opts": [
+      "Animal a(\"Anders\");",
+      "Bird b(\"Brooklyn\");",
+      "Cow c(\"Chimmuanya\");",
+      "Duck d(\"Dao\");",
+      "Animal *ptr = &d;"
+     ],
+     "ans": [
+      2,
+      3,
+      4
+     ],
+     "ex": "A class with any pure virtual function is abstract and can't be instantiated. Bird inherits the pure virtual without overriding, so it stays abstract. Pointers to abstract classes are fine."
+    },
+    {
+     "t": "fill",
+     "s": "slide 27",
+     "q": "Match each kind of member function to what it says to derived classes.",
+     "blanks": [
+      {
+       "l": "\"You can't override this.\"",
+       "a": [
+        "non-virtual",
+        "nonvirtual",
+        "non virtual"
+       ]
+      },
+      {
+       "l": "\"Here's a default. Override if you want.\"",
+       "a": [
+        "virtual"
+       ]
+      },
+      {
+       "l": "\"You must override to fill in a missing function.\"",
+       "a": [
+        "pure virtual",
+        "pure-virtual"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "An interface is a class where every function is pure virtual."
+    },
+    {
+     "t": "mc",
+     "s": "slide 13",
+     "q": "dynamic_cast<Chicken*>(bPtr) where bPtr points to a Duck returns…",
+     "opts": [
+      "A Chicken* to the Duck",
+      "nullptr",
+      "It throws",
+      "Undefined behavior"
+     ],
+     "ans": 1,
+     "ex": "Needing dynamic_cast is usually a sign to use a virtual function instead."
+    },
+    {
+     "t": "multi",
+     "s": "slides 35-37",
+     "q": "Liskov substitution: which derived classes are true subtypes?",
+     "opts": [
+      "DerivedPlayer::play_card always returns the ace of clubs (base promises to follow Euchre rules)",
+      "DerivedPPMReader accepts any whitespace between pixels (base REQUIRES single spaces)",
+      "DerivedUnicorn's laser is over 9000kw (base promises at least 100kw)"
+     ],
+     "ans": [
+      1,
+      2
+     ],
+     "ex": "A subtype may weaken REQUIRES (accept more) and strengthen EFFECTS (promise more), but must not break the base's promises."
+    },
+    {
+     "t": "code",
+     "s": "slides 26, 30-31",
+     "pts": 4,
+     "q": "Write Cow and Duck implementing Animal, and a factory that returns a new Cow for \"cow\", a new Duck for \"duck\", or nullptr.",
+     "starter": "#include <string>\nusing namespace std;\n\nclass Animal {\nprivate:\n  string name;\npublic:\n  Animal(const string &n) : name(n) {}\n  const string &getName() const { return name; }\n  virtual string talk() const = 0;\n  virtual ~Animal() {}\n};\n\n// class Cow  -> talk() returns \"moo\"\n// class Duck -> talk() returns \"quack\"\n\nAnimal *Animal_factory(const string &kind, const string &name) {\n  \n}",
+     "sol": "#include <string>\nusing namespace std;\nclass Animal {\nprivate:\n  string name;\npublic:\n  Animal(const string &n) : name(n) {}\n  const string &getName() const { return name; }\n  virtual string talk() const = 0;\n  virtual ~Animal() {}\n};\nclass Cow : public Animal { public: Cow(const string &n) : Animal(n) {} string talk() const override { return \"moo\"; } };\nclass Duck : public Animal { public: Duck(const string &n) : Animal(n) {} string talk() const override { return \"quack\"; } };\nAnimal *Animal_factory(const string &kind, const string &name) {\n  if (kind == \"cow\") { return new Cow(name); }\n  if (kind == \"duck\") { return new Duck(name); }\n  return nullptr;\n}",
+     "test": "#include <cassert>\nint main() {\n  Animal *a = Animal_factory(\"cow\", \"Chimmuanya\");\n  Animal *b = Animal_factory(\"duck\", \"Dao\");\n  assert(a->talk() == \"moo\" && a->getName() == \"Chimmuanya\");\n  assert(b->talk() == \"quack\" && b->getName() == \"Dao\");\n  assert(Animal_factory(\"cat\", \"x\") == nullptr);\n  delete a;\n  delete b;\n}",
+     "ex": "The caller sees only Animal*; the decision of which class to make happens at run time. The heap checker confirms both objects are deleted."
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "title": "Arrays and Pointer Arithmetic",
+   "file": "Lecture 11 - Arrays and Pointer Arithmetic.pdf",
+   "minutes": 20,
+   "topics": "Arrays, decay, pointer arithmetic, indexing, pointer comparison, traversal by index and pointer, array parameters, C-strings",
+   "items": [
+    {
+     "t": "mc",
+     "s": "slide 5",
+     "q": "int array[4] = {1, 2, 3, 4}; cout << array << endl; prints…",
+     "opts": [
+      "1 2 3 4",
+      "1",
+      "An address (the array decays to a pointer to its first element)",
+      "Compile error"
+     ],
+     "ans": 2,
+     "ex": "Arrays decay into a pointer when you try to get their value. char arrays are the exception for printing: <ostream> has an overload that prints C-strings."
+    },
+    {
+     "t": "mc",
+     "s": "slide 6",
+     "q": "int arr1[4] = {1,2,3,4}; int arr2[4] = {5,6,7,8}; arr2 = arr1; →",
+     "opts": [
+      "Copies all four elements",
+      "Compile error: arrays can't be assigned",
+      "Makes arr2 point to arr1",
+      "Undefined behavior"
+     ],
+     "ans": 1,
+     "ex": "arr1 decays to an int*, which can't be assigned to an array."
+    },
+    {
+     "t": "fill",
+     "s": "slides 7-9",
+     "q": "int arr[4] = {2, 5, 4, 7}; Evaluate:",
+     "blanks": [
+      {
+       "l": "*(arr + 2)",
+       "a": [
+        "4"
+       ]
+      },
+      {
+       "l": "arr[3]",
+       "a": [
+        "7"
+       ]
+      },
+      {
+       "l": "*arr",
+       "a": [
+        "2"
+       ]
+      },
+      {
+       "l": "*(arr + 1) + 1",
+       "a": [
+        "6"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "ptr + x moves x elements forward. ptr[i] is defined as *(ptr + i)."
+    },
+    {
+     "t": "fill",
+     "s": "slide 11",
+     "q": "int arr[5] = {5, 4, 3, 2, 1}; int *ptr1 = arr + 2; int *ptr2 = arr + 3; True or false?",
+     "blanks": [
+      {
+       "l": "ptr1 == ptr2",
+       "a": [
+        "false"
+       ]
+      },
+      {
+       "l": "ptr1 == ptr2 - 1",
+       "a": [
+        "true"
+       ]
+      },
+      {
+       "l": "ptr1 < ptr2",
+       "a": [
+        "true"
+       ]
+      },
+      {
+       "l": "*ptr1 < *ptr2",
+       "a": [
+        "false"
+       ]
+      },
+      {
+       "l": "ptr1 < arr + 5",
+       "a": [
+        "true"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "Pointer comparisons compare addresses. *ptr1 is 3 and *ptr2 is 2."
+    },
+    {
+     "t": "multi",
+     "s": "slide 19",
+     "q": "int arr[5]; Which ways of getting a pointer to the first element compile?",
+     "opts": [
+      "int *ptr1 = arr;",
+      "int *ptr2 = &arr[0];",
+      "int *ptr3 = &arr;"
+     ],
+     "ans": [
+      0,
+      1
+     ],
+     "ex": "Arrays don't decay when you take their address directly: &arr is a pointer to the whole array, a different type."
+    },
+    {
+     "t": "mc",
+     "s": "slide 20",
+     "q": "int maxValue(int arr[]) — what type does the compiler actually give arr?",
+     "opts": [
+      "int[4]",
+      "int *",
+      "int &",
+      "vector<int>"
+     ],
+     "ans": 1,
+     "ex": "The array decays at the call and is passed as a pointer, which is why maxValue also needs the length."
+    },
+    {
+     "t": "mc",
+     "s": "slide 13",
+     "q": "Given arr[i] == *(arr + i), what is i[arr]?",
+     "opts": [
+      "A compile error",
+      "Also arr[i] — it's *(i + arr). Don't do this. Ever.",
+      "Undefined behavior",
+      "The address of arr[i]"
+     ],
+     "ans": 1,
+     "ex": "Addition commutes, so the subscript works either way. It's a curiosity, not a style."
+    },
+    {
+     "t": "multi",
+     "s": "slides 22-24",
+     "q": "char str1[6] = \"hello\"; char str3[6] = \"apple\"; Which lines are correct C-string code?",
+     "opts": [
+      "strcmp(str1, str3) > 0",
+      "str1 == \"hello\"",
+      "str1 = str3;",
+      "strcpy(str1, str3);"
+     ],
+     "ans": [
+      0,
+      3
+     ],
+     "ex": "== on C-strings compares addresses, and arrays can't be assigned. Use the <cstring> functions. The literal \"hello\" needs 6 chars: 5 letters plus '\\0'."
+    },
+    {
+     "t": "code",
+     "s": "slide 21",
+     "pts": 3,
+     "q": "Write maxValue using a loop and indexing. REQUIRES len > 0.",
+     "starter": "int maxValue(int arr[], int len) {\n  // Use a loop and indexing.\n  \n}",
+     "sol": "int maxValue(int arr[], int len) {\n  int best = arr[0];\n  for (int i = 1; i < len; ++i) { if (arr[i] > best) { best = arr[i]; } }\n  return best;\n}",
+     "test": "#include <cassert>\nint main() {\n  int a[4] = {1, 2, 3, 4};\n  assert(maxValue(a, 4) == 4);\n  int b[3] = {-5, -2, -9};\n  assert(maxValue(b, 3) == -2);\n  int c[1] = {42};\n  assert(maxValue(c, 1) == 42);\n}",
+     "ex": "Start from the first element, not 0, so all-negative arrays work."
+    },
+    {
+     "t": "code",
+     "s": "slides 18, 25-26",
+     "pts": 4,
+     "q": "Traversal by pointer: write sum_range (adds [begin, end)) and str_length (counts chars before the '\\0' sentinel). Don't use indexing.",
+     "starter": "// EFFECTS: returns the sum of the ints in [begin, end)\nint sum_range(const int *begin, const int *end) {\n  \n}\n\n// EFFECTS: returns the number of chars before the null terminator\nint str_length(const char *str) {\n  \n}",
+     "sol": "int sum_range(const int *begin, const int *end) {\n  int s = 0;\n  for (const int *p = begin; p < end; ++p) { s += *p; }\n  return s;\n}\nint str_length(const char *str) {\n  int n = 0;\n  while (*str) { ++n; ++str; }\n  return n;\n}",
+     "test": "#include <cassert>\nint main() {\n  int arr[5] = {1, 2, 3, 4, 5};\n  assert(sum_range(arr, arr + 5) == 15);\n  assert(sum_range(arr + 1, arr + 3) == 5);\n  assert(sum_range(arr, arr) == 0);\n  char s[6] = \"hello\";\n  assert(str_length(s) == 5);\n  assert(str_length(\"\") == 0);\n}",
+     "ex": "end is one past the last element: compare against it, never dereference it. '\\0' is the only char that converts to false."
+    }
+   ]
+  },
+  {
+   "n": 12,
+   "title": "Array-Based Containers and Time Complexity",
+   "file": "Lecture 12 - Array-Based Containers and Time Complexity.pdf",
+   "minutes": 22,
+   "topics": "Containers vs data structures, sets, static members, IntSet representation and invariants, prefix vs postfix, insert/remove, Big-O, worst case",
+   "items": [
+    {
+     "t": "mc",
+     "s": "slide 3",
+     "q": "A set is…",
+     "opts": [
+      "an ordered container that allows duplicates",
+      "an unordered container of unique elements",
+      "a fixed-size array",
+      "a key-value map"
+     ],
+     "ans": 1,
+     "ex": "Operations: insert, remove, check for a value, size, print."
+    },
+    {
+     "t": "mc",
+     "s": "slides 7-8",
+     "q": "static const int ELTS_CAPACITY = 10; inside IntSet means…",
+     "opts": [
+      "Each IntSet has its own copy",
+      "One value shared by all IntSets, with static storage duration, accessed as IntSet::ELTS_CAPACITY outside the class",
+      "It can only be used in static functions",
+      "It lives on the stack"
+     ],
+     "ans": 1,
+     "ex": "Like a global, but organized inside the class's scope. Common for constants."
+    },
+    {
+     "t": "multi",
+     "s": "slide 13",
+     "q": "Which are representation invariants of the array-based IntSet (int elts[ELTS_CAPACITY]; int elts_size;)?",
+     "opts": [
+      "0 <= elts_size <= ELTS_CAPACITY",
+      "The first elts_size elements of elts are the set",
+      "No duplicates among those elements",
+      "elts is sorted",
+      "Unused slots are zero"
+     ],
+     "ans": [
+      0,
+      1,
+      2
+     ],
+     "ex": "Nothing requires order (it's a set), and slots past elts_size are junk we never read."
+    },
+    {
+     "t": "multi",
+     "s": "slide 20",
+     "q": "Which IntSet::insert implementations are correct?",
+     "code": "// A\nassert(size() < ELTS_CAPACITY);\nif (contains(v)) { return; }\nelts[elts_size] = v;\n++elts_size;\n// B\nassert(size() < ELTS_CAPACITY);\n++elts_size;\nelts[elts_size - 1] = v;\n// C\nassert(size() < ELTS_CAPACITY);\nif (contains(v)) { return; }\nelts[0] = v;\n++elts_size;\n// D\nassert(size() < ELTS_CAPACITY);\nif (contains(v)) { return; }\nelts[elts_size++] = v;",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "ans": [
+      0,
+      3
+     ],
+     "ex": "B allows duplicates. C overwrites the first element. D uses postfix ++: it writes at the old elts_size, then increments."
+    },
+    {
+     "t": "fill",
+     "s": "slide 21",
+     "q": "int x = 3; Give the values.",
+     "blanks": [
+      {
+       "l": "int y = x++;  → y",
+       "a": [
+        "3"
+       ]
+      },
+      {
+       "l": "…and x afterwards",
+       "a": [
+        "4"
+       ]
+      },
+      {
+       "l": "int x2 = 3; int z = ++x2;  → z",
+       "a": [
+        "4"
+       ]
+      }
+     ],
+     "mode": "text",
+     "ex": "Both increment as a side effect. Postfix evaluates to a copy of the old value; prefix evaluates to the variable itself, already incremented."
+    },
+    {
+     "t": "multi",
+     "s": "slide 22",
+     "q": "Which IntSet::remove implementations are correct? (i = indexOf(v), and each returns early if i == -1.)",
+     "code": "// A: shift everything after i left by one\nfor ( ; i < elts_size - 1; ++i) { elts[i] = elts[i + 1]; }\n--elts_size;\n// B\nelts[i] = elts[0];\n++elts;\n--elts_size;\n// C: move the last element into the hole\nelts[i] = elts[elts_size - 1];\n--elts_size;\n// D\nelts[i] = elts[i + 1];\n--elts_size;",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "ans": [
+      0,
+      2
+     ],
+     "ex": "B doesn't compile (an array can't be incremented). D only moves one element and loses the last one. C is valid because a set has no order — and it's O(1) after finding i."
+    },
+    {
+     "t": "fill",
+     "s": "slide 26",
+     "q": "Worst-case time complexity on an array of size N.",
+     "blanks": [
+      {
+       "l": "Read/write elts[i] by index",
+       "a": [
+        "O(1)"
+       ]
+      },
+      {
+       "l": "Search for a particular value",
+       "a": [
+        "O(n)",
+        "O(N)"
+       ]
+      },
+      {
+       "l": "Shift every element over by one",
+       "a": [
+        "O(n)",
+        "O(N)"
+       ]
+      }
+     ],
+     "mode": "code",
+     "ex": "Indexing is constant time because arrays are contiguous: the address is computed directly."
+    },
+    {
+     "t": "mc",
+     "s": "slide 27",
+     "q": "Using the insert and remove shown below (remove moves the last element into the hole), which column is correct? Rows: ctor, size, insert, remove, contains.",
+     "code": "void IntSet::insert(int v) {\n  assert(size() < ELTS_CAPACITY);\n  if (contains(v)) { return; }\n  elts[elts_size] = v;\n  ++elts_size;\n}\nvoid IntSet::remove(int v) {\n  if (!contains(v)) { return; }\n  elts[indexOf(v)] = elts[elts_size - 1];\n  --elts_size;\n}",
+     "opts": [
+      "A: O(1), O(1), O(n), O(1), O(1)",
+      "B: O(1), O(1), O(n), O(n), O(n)",
+      "C: O(n), O(1), O(n), O(n), O(n)",
+      "D: O(1), O(1), O(1), O(1), O(n)"
+     ],
+     "ans": 1,
+     "ex": "insert and remove both call contains/indexOf, a linear scan, so they're O(n). The constructor and size just set or return one number."
+    },
+    {
+     "t": "mc",
+     "s": "slide 25",
+     "q": "\"Check if any element in a container is negative.\" What is the worst-case time complexity?",
+     "opts": [
+      "O(1)",
+      "O(log n)",
+      "O(n)",
+      "O(n²)"
+     ],
+     "ans": 2,
+     "ex": "Best case is O(1) (the first element is negative), but 'time complexity' means worst case unless stated: none negative, so you check everything."
+    },
+    {
+     "t": "code",
+     "s": "slides 6-22",
+     "pts": 5,
+     "q": "Implement the array-based IntSet: constructor, insert (ignore duplicates), remove (ignore missing), contains, size. Use the private indexOf helper.",
+     "starter": "#include <cassert>\n\nclass IntSet {\npublic:\n  static const int ELTS_CAPACITY = 10;\n  IntSet();\n  // REQUIRES: size() < ELTS_CAPACITY\n  void insert(int v);\n  void remove(int v);\n  bool contains(int v) const;\n  int size() const;\nprivate:\n  int elts[ELTS_CAPACITY];\n  int elts_size;\n  int indexOf(int v) const;\n};\n\nIntSet::IntSet() : elts_size(0) { }\n\nint IntSet::indexOf(int v) const {\n  \n}\n\nvoid IntSet::insert(int v) {\n  \n}\n\nvoid IntSet::remove(int v) {\n  \n}\n\nbool IntSet::contains(int v) const {\n  \n}\n\nint IntSet::size() const {\n  \n}",
+     "sol": "#include <cassert>\nclass IntSet {\npublic:\n  static const int ELTS_CAPACITY = 10;\n  IntSet();\n  void insert(int v);\n  void remove(int v);\n  bool contains(int v) const;\n  int size() const;\nprivate:\n  int elts[ELTS_CAPACITY];\n  int elts_size;\n  int indexOf(int v) const;\n};\nIntSet::IntSet() : elts_size(0) { }\nint IntSet::indexOf(int v) const {\n  for (int i = 0; i < elts_size; ++i) { if (elts[i] == v) { return i; } }\n  return -1;\n}\nvoid IntSet::insert(int v) {\n  assert(size() < ELTS_CAPACITY);\n  if (contains(v)) { return; }\n  elts[elts_size++] = v;\n}\nvoid IntSet::remove(int v) {\n  int i = indexOf(v);\n  if (i == -1) { return; }\n  elts[i] = elts[elts_size - 1];\n  --elts_size;\n}\nbool IntSet::contains(int v) const { return indexOf(v) != -1; }\nint IntSet::size() const { return elts_size; }",
+     "test": "int main() {\n  IntSet set;\n  assert(set.size() == 0 && !set.contains(7));\n  set.insert(7);\n  set.insert(32);\n  set.insert(7);\n  assert(set.size() == 2);\n  set.insert(42);\n  set.remove(32);\n  assert(!set.contains(32) && set.contains(42) && set.contains(7));\n  assert(set.size() == 2);\n  set.remove(99);\n  assert(set.size() == 2);\n  set.remove(7);\n  set.remove(42);\n  assert(set.size() == 0);\n  for (int i = 0; i < IntSet::ELTS_CAPACITY; ++i) { set.insert(i); }\n  assert(set.size() == 10 && set.contains(9));\n}",
+     "ex": "indexOf does the search once for remove and contains. Every operation keeps the three invariants true."
+    }
+   ]
+  }
+ ]
+}
